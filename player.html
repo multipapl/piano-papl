@@ -1,169 +1,1385 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#f6f1e6;--line:#393936;--dim:#b6b4ac;--L:#8cd5c6;--R:#ffbb7d}
-/* 16px up to a 1480x820 window, then the whole page grows with it */
-html{font-size:max(16px,min(1.08vw,1.95vh))}
-*{box-sizing:border-box}
-body{display:flex;flex-direction:column;min-height:100vh;margin:auto;padding:0 3vw 1.125rem;max-width:92.5rem;background:#171816;color:var(--ink);font:.9375rem/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-header,nav,.row{display:flex;align-items:center;gap:.625rem}
-header{padding:1.0625rem 0;border-bottom:1px solid var(--line);margin-bottom:1.125rem}
-h1,h2,p{margin:0}
-h1{font-size:clamp(1.625rem,2.6vw,2.5rem);font-weight:600;letter-spacing:-.045em}
-.sub{color:var(--dim);margin-left:.625rem}
-.push{margin-left:auto}
-button,select,a{color:inherit;background:#262724;border:1px solid var(--line);border-radius:.4375rem;font:inherit;cursor:pointer;padding:.4375rem .75rem;white-space:nowrap;text-decoration:none}
-button:hover,select:hover,a:hover{border-color:#aaa}
-button:disabled{opacity:.4;cursor:default}
-select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;text-overflow:ellipsis;background:#262724 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23b6b4ac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right .875rem center/.75rem}
-#part{width:11rem}
-#reset{min-width:11rem}
-main{display:grid;grid-template-columns:min(38%,46vh) 1fr;gap:3vw;align-items:center}
-video{width:100%;aspect-ratio:4/3;background:black;border-radius:.4375rem;display:block;cursor:pointer}
-section{min-width:0;container-type:inline-size;align-self:start}
-.head{display:grid;grid-template-columns:32% 22% 15% 25%;gap:2cqw;padding-top:.5rem}
-.head>div{min-width:0}
-.head small,.hand label{display:block;line-height:1.375rem}
-.head h2,#next,.hand span{display:flex;align-items:center;min-height:clamp(3rem,10cqw,4.75rem);overflow-wrap:anywhere}
-small,details{font-size:.8125rem;color:var(--dim)}
-small{display:block;letter-spacing:1.6px;text-transform:uppercase;font-size:.6875rem;font-weight:600}
-h2{font-size:min(9cqw,4.25rem);font-weight:550;line-height:1.1;letter-spacing:-.045em}
-h2.long{font-size:min(6.5cqw,3.125rem)}
-#next{font-size:min(4.4cqw,2rem);font-weight:500;letter-spacing:-.035em;color:var(--dim)}
-label{cursor:pointer;white-space:nowrap}
-.hand{font-size:clamp(.9375rem,2.9cqw,1.5rem);font-weight:500}
-.hand label{font-size:clamp(.75rem,2.2cqw,.875rem);font-weight:400}
-.hand span{line-height:1.35}
-#rh.dense{font-size:clamp(.8125rem,2.35cqw,1.3125rem)}
-@container(max-width:540px){
- .head{grid-template-columns:40% 58%;row-gap:4px}
- .head h2,#next,.hand span{min-height:2.5rem}
- h2{font-size:2.25rem}h2.long{font-size:min(2.25rem,8cqw)}#next{font-size:1.4375rem}
- .hand{font-size:1.125rem}
+:root{
+ color-scheme:dark;
+ --bg:#111110;
+ --surface:#171716;
+ --surface-2:#1f1f1d;
+ --surface-3:#282825;
+ --line:#262624;
+ --line-strong:#3c3c38;
+ --ink:#f2efe9;
+ --ink-2:#9e9a91;
+ --ink-3:#65625b;
+ --L:#6893d6;
+ --L-text:#8ab0ea;
+ --L-held:#cbd8eb;
+ --L-held-black:#2b3b54;
+ --R:#d95e52;
+ --R-text:#e68277;
+ --R-held:#ebd1ce;
+ --R-held-black:#542d29;
+ --pedal:#dfbf70;
+ --felt:#6a2228;
+ --font-sans:"IBM Plex Sans","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+ --font-mono:"IBM Plex Mono","Cascadia Mono","SF Mono",ui-monospace,Consolas,monospace;
+ --r-sm:4px;
+ --r-md:6px;
 }
-input{accent-color:var(--R);cursor:pointer;vertical-align:middle;margin:0 .3125rem 2px 0}
-[type=checkbox]{width:.8125rem;height:.8125rem}
-#left{accent-color:var(--L)}
-.left{color:var(--L)}.right{color:var(--R)}
-#tip{color:#d3d0c7;border-top:1px solid var(--line);margin:.875rem 0;padding-top:.875rem;min-height:4em;max-width:80ch}
-.tools,#pairs{flex-wrap:wrap;font-size:.875rem}
-[hidden]{display:none!important}
-.progress{margin:.5rem 0 .625rem;gap:1.625rem;color:var(--dim);font:.8125rem monospace}
-#timeline{position:relative;flex:1;height:2.75rem;--mark:var(--R)}
-#timeline.off{--mark:#898984}
-#timeline:before,#selection{content:"";position:absolute;inset:1.75rem 0 auto;height:.5rem;border-radius:3px;background:#494a45}
-#selection{left:var(--start);right:calc(100% - var(--end));background:var(--mark)}
-#seek{position:absolute;bottom:0;left:-.4375rem;width:calc(100% + .875rem);height:1.5rem;margin:0;background:transparent;appearance:none;-webkit-appearance:none}
-#seek::-webkit-slider-thumb{-webkit-appearance:none;width:.875rem;height:.875rem;background:var(--ink);border:2px solid #171816;border-radius:50%}
-#seek::-moz-range-thumb{width:.625rem;height:.625rem;background:var(--ink);border:2px solid #171816;border-radius:50%}
-.handle{position:absolute;top:0;width:1.5rem;height:1.4375rem;line-height:1.4375rem;text-align:center;background:var(--mark);color:#161715;font-weight:bold;cursor:ew-resize;touch-action:none;user-select:none}
-.handle:after{content:"";position:absolute;top:100%;width:2px;height:.875rem;background:var(--mark);pointer-events:none}
-#startMark{right:calc(100% - var(--start));border-radius:.3125rem .3125rem 0 .3125rem}
-#endMark{left:var(--end);border-radius:.3125rem .3125rem .3125rem 0}
-#startMark:after{right:0}#endMark:after{left:0}
-.handle:hover,.handle:focus-visible{outline:2px solid var(--ink)}
-#a,#b{font-size:.875rem}
-#notice{color:var(--R);font-size:.875rem;text-align:right}
 
-nav{gap:.4375rem;flex-wrap:wrap}
-#play{background:var(--ink);color:#171816;font-weight:600;width:3rem}
-nav [aria-pressed=true],nav.custom #a,nav.custom #b{color:var(--R);border-color:#aa7c55;background:#332a21}
-#list{display:flex;overflow:auto;scrollbar-width:thin;padding:.625rem 0 .3125rem;gap:4px}
-#list button{flex:1;min-width:max-content;flex-basis:5.25rem;border:0;border-top:2px solid transparent;border-radius:2px;font-size:1.0625rem;padding:.375rem .5625rem;text-align:left}
-time{display:block;font-size:.75rem;color:var(--dim)}
-#list button:hover{background:#383833}
-button.on,#list .on{border-color:var(--R);background:#483628;color:var(--R)}
-#board{flex:1;display:flex;min-height:clamp(5.9375rem,15vh,12.1875rem);max-height:max(12.1875rem,13vw)}
-#keys{position:relative;flex:1;border-top:4px solid #833d35;margin-top:.3125rem}
-i{position:absolute;height:100%;background:linear-gradient(#bebbb2,#f5f1e6 20%,#fffcf2);border:1px solid #272623;border-top:none;box-shadow:inset 0 -4px #0002;border-radius:0 0 4px 4px;display:flex;align-items:end;justify-content:center;padding-bottom:.5rem;color:#595952;font:500 min(1vw,.875rem) system-ui}
-.black{height:62%;background:linear-gradient(90deg,#111,#343433 60%,#101010);border-color:#090909;box-shadow:inset 0 -.3125rem #080808,0 3px 3px #0006;z-index:1;font-size:min(.79vw,.75rem)}
-i.l,i.r{background:var(--L);color:#121211;font-weight:bold}
-i.r{background:var(--R)}
-i.hl{--hold:var(--L)}i.hr{--hold:var(--R)}
-i.hl,i.hr{background:color-mix(in srgb,var(--hold) 42%,#fffcf2)}
-.black.hl,.black.hr{background:color-mix(in srgb,var(--hold) 48%,#161616)}
-details{margin-top:.75rem}
-summary{cursor:pointer}
-details p{padding:.625rem 0}
-.audio main{display:block}.audio video{display:none}
-@media(max-width:960px){.sub{font-size:.8125rem}body{padding:0 .75rem}header{flex-wrap:wrap}}
-@media(max-width:740px){main{display:block}video{max-height:24vh;margin-bottom:.625rem}.sub{display:block;margin:0}#board{overflow:auto}#keys{min-width:59.375rem}i,.black{font-size:.625rem}.push{margin:0}header{margin-bottom:.625rem}}
-#workspace:has(aside:not([hidden])){display:grid;grid-template-columns:clamp(10.9375rem,16vw,15rem) minmax(0,1fr);gap:2vw}
-#library{border-right:1px solid var(--line);padding-right:.875rem;overflow:auto;max-height:35vh}
-#library small{margin:2px 0 .625rem}
-#library a{display:block;white-space:normal;overflow-wrap:anywhere;background:transparent;border:none;border-left:2px solid transparent;border-radius:0;padding:.3125rem .625rem}
-#library a:hover{background:#262724}
-#library a[aria-current]{border-color:var(--R);background:#302a23}
-#library span{display:block;color:var(--dim);font-size:.75rem;margin-top:3px}
-#library em{display:block;font:.75rem system-ui;color:var(--R);margin-top:2px}
-#library em.confirmed{color:var(--L)}
-@media(max-width:1200px){main{gap:1.125rem}}
-@media(max-width:960px){#workspace:has(aside:not([hidden])){display:block}#library{border:0;max-height:8.4375rem;margin-bottom:.625rem}}
-#mix{display:flex;align-items:center;flex-wrap:wrap;gap:.875rem;margin-left:auto;font-size:.875rem}
-#mix input{accent-color:var(--L)}
-#mix #synth{accent-color:var(--R)}
-#pedal{display:flex;align-items:center;gap:.5rem;margin-left:.75rem;color:var(--dim);font-size:.875rem}
-#pedal:before{content:"";width:.875rem;height:.875rem;border:2px solid #77776f;border-radius:50%}
-#pedal.down{color:#ffe08a}
-#pedal.down:before{background:#ffe08a;border-color:#ffe08a;box-shadow:0 0 .75rem #ffe08a99}
-#mix:not([hidden])+select{margin-left:.5rem}
-header{flex-wrap:wrap}
-@media(max-width:1100px){#mix{order:1;width:100%;margin:0}#mix:not([hidden])+select{margin-left:auto}}
+/* 15-16px up to 1480x820, then scales proportionally on large displays */
+html{
+ font-size:max(15px,min(1.04vw,1.9vh));
+ background:var(--bg);
+}
+*{box-sizing:border-box}
+body{
+ display:flex;
+ flex-direction:column;
+ min-height:100vh;
+ width:100%;
+ margin:0 auto;
+ padding:0 2.5vw 1.25rem;
+ max-width:96rem;
+ background:var(--bg);
+ color:var(--ink);
+ font:.875rem/1.45 var(--font-sans);
+ font-variant-numeric:tabular-nums;
+ -webkit-font-smoothing:antialiased;
+ -moz-osx-font-smoothing:grayscale;
+ overflow-x:clip;
+}
+
+/* Minimal flat scrollbars */
+*{scrollbar-width:thin;scrollbar-color:#343430 transparent}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#343430;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#4b4b45}
+
+h1,h2,p{margin:0}
+header,nav,.row{display:flex;align-items:center;gap:.5rem}
+[hidden]{display:none!important}
+.ico{width:1em;height:1em;flex:none;display:inline-block;vertical-align:middle}
+:focus-visible{outline:1.5px solid var(--ink);outline-offset:2px}
+
+/* Flat, crisp base buttons */
+button,a.btn,.combo-btn{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:.45rem;
+ height:2.15rem;
+ padding:0 .75rem;
+ color:var(--ink);
+ background:var(--surface);
+ border:1px solid var(--line-strong);
+ border-radius:var(--r-sm);
+ font:500 .8rem/1 var(--font-sans);
+ letter-spacing:.005em;
+ cursor:pointer;
+ white-space:nowrap;
+ text-decoration:none;
+ transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+button:hover:not(:disabled),a.btn:hover,.combo-btn:hover{
+ background:var(--surface-2);
+ border-color:#575751;
+}
+button:active:not(:disabled),a.btn:active,.combo-btn:active{
+ background:var(--surface-3);
+}
+button:disabled{
+ opacity:.32;
+ cursor:default;
+}
+
+/* Header */
+header{
+ flex-wrap:wrap;
+ gap:.75rem 1.25rem;
+ padding:1.05rem 0 .95rem;
+ border-bottom:1px solid var(--line);
+ margin-bottom:1.15rem;
+}
+.title-block{
+ display:flex;
+ align-items:baseline;
+ flex-wrap:wrap;
+ gap:.2rem .85rem;
+ min-width:0;
+}
+h1{
+ font:500 clamp(1.45rem,2.05vw,1.95rem)/1.1 var(--font-sans);
+ letter-spacing:-.03em;
+ color:var(--ink);
+}
+.sub{
+ font:400 .8125rem/1.2 var(--font-sans);
+ color:var(--ink-2);
+}
+.header-controls{
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:.5rem;
+ margin-left:auto;
+}
+
+/* Flat Studio Channel Strip (Audio Mix) */
+#mix{
+ display:inline-flex;
+ align-items:center;
+ border:1px solid var(--line-strong);
+ border-radius:var(--r-sm);
+ background:var(--bg);
+ overflow:hidden;
+}
+#mix label{
+ position:relative;
+ display:inline-flex;
+ align-items:center;
+ gap:.45rem;
+ height:calc(2.15rem - 2px);
+ padding:0 .7rem;
+ font:500 .78rem/1 var(--font-sans);
+ color:#858179;
+ cursor:pointer;
+ user-select:none;
+ white-space:nowrap;
+ border-right:1px solid var(--line);
+ transition:background .12s ease,color .12s ease;
+}
+#mix label:last-child{border-right:none}
+#mix label:hover{color:var(--ink-2);background:var(--surface)}
+#mix label:has(input:focus-visible){outline:1.5px solid var(--ink);outline-offset:-2px}
+#mix input{
+ position:absolute;
+ opacity:0;
+ width:1px;
+ height:1px;
+ margin:0;
+ pointer-events:none;
+}
+#mix label::before{
+ content:"";
+ width:8px;
+ height:8px;
+ border-radius:2px;
+ border:1.5px solid #4d4a44;
+ background:transparent;
+ transition:background .12s ease,border-color .12s ease;
+}
+#mix label:has(input:checked){
+ color:var(--ink);
+ background:var(--surface-2);
+}
+#mix label:has(input:checked)::before{
+ background:var(--ink);
+ border-color:var(--ink);
+}
+#mix label.synth-toggle{
+ border-left:1px solid var(--line-strong);
+ margin-left:-1px;
+}
+#mix label.synth-toggle:has(input:checked)::before{
+ background:var(--R);
+ border-color:var(--R);
+}
+#mix:has(label:not(.synth-toggle)[hidden]) label.synth-toggle{border-left:none;margin-left:0}
+
+/* Bespoke Flat Dropdown */
+.select-wrap{position:relative;display:inline-flex}
+.select-wrap:has(> select[hidden]){display:none!important}
+.select-wrap > select{
+ position:absolute;
+ opacity:0;
+ width:0;
+ height:0;
+ pointer-events:none;
+}
+.combo-btn{
+ justify-content:space-between;
+ gap:.65rem;
+ padding:0 .65rem 0 .78rem;
+}
+.combo-btn .combo-label{
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.combo-btn .chevron{
+ width:11px;
+ height:11px;
+ color:var(--ink-2);
+ transition:transform .14s ease,color .12s ease;
+}
+.select-wrap.open .combo-btn{
+ border-color:var(--ink-2);
+ background:var(--surface-2);
+}
+.select-wrap.open .combo-btn .chevron{
+ transform:rotate(180deg);
+ color:var(--ink);
+}
+.combo-menu{
+ position:absolute;
+ top:calc(100% + 4px);
+ left:0;
+ min-width:100%;
+ max-height:17rem;
+ overflow-y:auto;
+ padding:3px;
+ background:#171716;
+ border:1px solid var(--line-strong);
+ border-radius:var(--r-md);
+ box-shadow:0 12px 28px rgba(0,0,0,.55);
+ z-index:40;
+ display:none;
+ flex-direction:column;
+ gap:1px;
+}
+.select-wrap.open .combo-menu{display:flex}
+.select-wrap.up .combo-menu{top:auto;bottom:calc(100% + 4px)}
+.select-wrap.align-right .combo-menu{left:auto;right:0}
+.combo-opt{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:.75rem;
+ width:100%;
+ height:auto;
+ padding:.48rem .65rem;
+ background:transparent;
+ border:none;
+ border-radius:var(--r-sm);
+ color:var(--ink-2);
+ font:400 .8rem/1.25 var(--font-sans);
+ text-align:left;
+}
+.combo-opt:hover,.combo-opt:focus-visible{
+ background:var(--surface-2);
+ color:var(--ink);
+}
+.combo-opt[aria-selected=true]{
+ background:var(--surface-3);
+ color:var(--ink);
+ font-weight:500;
+}
+.combo-opt[aria-selected=true]::after{
+ content:"";
+ width:10px;
+ height:10px;
+ flex:none;
+ background:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3 4.7 9 10 3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3 4.7 9 10 3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#part-wrap .combo-btn{min-width:10.5rem;max-width:14rem}
+#rate-wrap .combo-btn{min-width:4.5rem;font-family:var(--font-mono);font-size:.78rem}
+#rate-wrap .combo-opt{font-family:var(--font-mono);font-size:.78rem}
+
+#midi{
+ color:var(--ink-2);
+ background:transparent;
+ border-color:var(--line-strong);
+}
+#midi:hover{
+ color:var(--ink);
+ background:var(--surface);
+ border-color:#575751;
+}
+
+/* Architectural Workspace Grid (No Box Soup) */
+#workspace{margin-bottom:1.05rem}
+#workspace:has(aside:not([hidden])){
+ display:grid;
+ grid-template-columns:clamp(11rem,14.5vw,13.5rem) minmax(0,1fr);
+ gap:1.75rem;
+ align-items:stretch;
+}
+
+/* Open Editorial Library Rail */
+#library{
+ display:flex;
+ flex-direction:column;
+ gap:2px;
+ padding-right:1.15rem;
+ border-right:1px solid var(--line);
+ overflow-y:auto;
+ max-height:clamp(14rem,35vh,23rem);
+}
+#library small{
+ padding-bottom:.55rem;
+ margin-bottom:.35rem;
+ border-bottom:1px solid var(--line);
+}
+#library a{
+ position:relative;
+ display:block;
+ height:auto;
+ padding:.5rem .65rem .52rem .75rem;
+ white-space:normal;
+ overflow-wrap:anywhere;
+ background:transparent;
+ border:none;
+ border-left:2px solid transparent;
+ border-radius:0 var(--r-sm) var(--r-sm) 0;
+ color:var(--ink-2);
+ font:500 .84rem/1.25 var(--font-sans);
+ text-decoration:none;
+ transition:background .12s ease,color .12s ease,border-color .12s ease;
+}
+#library a:hover{
+ background:var(--surface);
+ color:var(--ink);
+}
+#library a[aria-current]{
+ background:var(--surface);
+ border-left-color:var(--ink);
+ color:var(--ink);
+}
+#library span{
+ display:block;
+ color:var(--ink-3);
+ font:400 .72rem/1.3 var(--font-sans);
+ margin-top:2px;
+}
+#library a[aria-current] span{color:var(--ink-2)}
+#library em{
+ display:block;
+ font:500 .66rem/1 var(--font-mono);
+ font-style:normal;
+ text-transform:uppercase;
+ letter-spacing:.08em;
+ color:var(--ink-3);
+ margin-top:.42rem;
+}
+#library em.confirmed{color:var(--L-text)}
+#library em.broken{color:var(--R-text)}
+
+/* Main Stage (Video + Open Readout) */
+main{
+ display:grid;
+ grid-template-columns:min(41%,46vh) 1fr;
+ gap:2rem;
+ align-items:stretch;
+ min-width:0;
+}
+.video-frame{
+ position:relative;
+ align-self:center;
+ border-radius:var(--r-md);
+ overflow:hidden;
+ background:#050505;
+ border:1px solid var(--line);
+}
+video{
+ width:100%;
+ aspect-ratio:4/3;
+ background:#050505;
+ display:block;
+ cursor:pointer;
+ object-fit:cover;
+}
+.audio main{display:block}
+.audio .video-frame{display:none}
+
+/* Chord & Hands Readout — Open Swiss Grid */
+section.readout{
+ min-width:0;
+ container-type:inline-size;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ padding:.2rem 0;
+}
+.head{
+ display:grid;
+ grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.4fr);
+ gap:.65rem 1.25rem;
+ align-items:start;
+}
+.head>div{min-width:0;display:flex;flex-direction:column;gap:.55rem}
+small{
+ display:block;
+ font:500 .65rem/1 var(--font-mono);
+ letter-spacing:.12em;
+ text-transform:uppercase;
+ color:var(--ink-3);
+}
+.head small,.hand-toggle{
+ height:1.35rem;
+ display:inline-flex;
+ align-items:center;
+}
+
+/* Engraved Chord Typography */
+.head h2,#next{
+ display:flex;
+ align-items:baseline;
+ flex-wrap:wrap;
+ min-height:clamp(2.75rem,8.5cqw,3.85rem);
+ line-height:1;
+}
+h2{
+ font:500 min(8.4cqw,3.6rem)/1 var(--font-sans);
+ letter-spacing:-.04em;
+ color:var(--ink);
+}
+h2.long{font-size:min(5.5cqw,2.45rem)}
+#next{
+ font:400 min(4.3cqw,1.85rem)/1.05 var(--font-sans);
+ letter-spacing:-.025em;
+ color:var(--ink-2);
+ padding-top:.38rem;
+}
+.chord-fmt{display:inline-flex;align-items:baseline;flex-wrap:wrap}
+.chord-fmt .acc{
+ font-size:.58em;
+ font-weight:500;
+ position:relative;
+ top:-.3em;
+ margin:0 .04em 0 -.01em;
+ line-height:1;
+}
+.chord-fmt .ext{
+ font-size:.52em;
+ font-weight:400;
+ letter-spacing:-.01em;
+ color:var(--ink-2);
+ margin-left:.05em;
+}
+#next .chord-fmt .ext{color:var(--ink-3)}
+.chord-fmt .slash{
+ font-size:.66em;
+ font-weight:400;
+ color:var(--ink-3);
+ margin:0 .06em;
+}
+.chord-fmt .bass{
+ font-size:.74em;
+ font-weight:500;
+ color:var(--ink-2);
+}
+
+/* Bespoke Architectural Checkboxes for Hands */
+.hand-toggle{
+ position:relative;
+ align-self:flex-start;
+ gap:.45rem;
+ font:500 .65rem/1 var(--font-mono);
+ letter-spacing:.1em;
+ text-transform:uppercase;
+ color:var(--ink-2);
+ cursor:pointer;
+ user-select:none;
+ white-space:nowrap;
+ transition:color .12s ease;
+}
+.hand-toggle:hover{color:var(--ink)}
+.hand-toggle:has(input:focus-visible){outline:1.5px solid var(--ink);outline-offset:3px;border-radius:2px}
+.hand-toggle input{
+ position:absolute;
+ opacity:0;
+ width:1px;
+ height:1px;
+ margin:0;
+ pointer-events:none;
+}
+.hand-toggle::before{
+ content:"";
+ width:12px;
+ height:12px;
+ border-radius:2px;
+ border:1.5px solid #4e4b45;
+ background:transparent;
+ flex:none;
+ transition:background .12s ease,border-color .12s ease;
+}
+.hand.left .hand-toggle:has(input:checked){color:var(--L-text)}
+.hand.left .hand-toggle:has(input:checked)::before{
+ background:var(--L) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.3' fill='none' stroke='%23111110' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
+ border-color:var(--L);
+}
+.hand.right .hand-toggle:has(input:checked){color:var(--R-text)}
+.hand.right .hand-toggle:has(input:checked)::before{
+ background:var(--R) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.3' fill='none' stroke='%23111110' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
+ border-color:var(--R);
+}
+
+/* Monochrome Architectural Keycap Tags with Hand Color Tick */
+.note-list{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ align-content:center;
+ gap:.35rem;
+ min-height:clamp(2.75rem,8.5cqw,3.85rem);
+ transition:opacity .15s ease;
+}
+.hand.muted .note-list{opacity:.28}
+.note-pill{
+ display:inline-flex;
+ align-items:baseline;
+ padding:.28rem .5rem .24rem;
+ border-radius:3px;
+ background:var(--surface);
+ border:1px solid var(--line);
+ border-bottom-width:2px;
+ color:var(--ink);
+ font:500 clamp(.78rem,1.9cqw,.92rem)/1.1 var(--font-mono);
+ letter-spacing:-.02em;
+}
+.note-pill .acc{
+ font-family:var(--font-sans);
+ font-size:.82em;
+ position:relative;
+ top:-.12em;
+ margin:0 .04em 0 -.02em;
+}
+.hand.left .note-pill{border-bottom-color:var(--L)}
+.hand.right .note-pill{border-bottom-color:var(--R)}
+#rh.dense .note-pill{
+ font-size:clamp(.72rem,1.6cqw,.82rem);
+ padding:.22rem .4rem .18rem;
+}
+
+@container(max-width:560px){
+ .head{grid-template-columns:1fr 1fr;gap:.9rem 1rem}
+ .head h2,#next,.note-list{min-height:2.4rem}
+ h2{font-size:2.2rem}
+ h2.long{font-size:min(1.95rem,8cqw)}
+ #next{font-size:1.35rem;padding-top:.15rem}
+}
+
+/* Musical Tip */
+#tip{
+ color:#c9c5bc;
+ font:400 .885rem/1.65 var(--font-sans);
+ border-top:1px solid var(--line);
+ margin:1.05rem 0 0;
+ padding-top:.95rem;
+ min-height:3.5em;
+ max-width:72ch;
+}
+.head[hidden]+#tip{border-top:none;margin-top:0;padding-top:0}
+
+.tools{
+ margin-top:.9rem;
+ gap:.45rem;
+ flex-wrap:wrap;
+}
+.tools:has(#pairs[hidden]){display:none}
+#pairs{gap:.45rem;flex-wrap:wrap}
+#pairs button{
+ height:1.95rem;
+ padding:0 .7rem;
+ font-size:.76rem;
+ color:var(--ink-2);
+ background:transparent;
+ border-color:var(--line-strong);
+}
+#pairs button:hover{
+ color:var(--ink);
+ background:var(--surface);
+ border-color:#575751;
+}
+
+/* Precision Architectural Timeline */
+.progress{
+ margin:.35rem 0 .7rem;
+ gap:1rem;
+ color:var(--ink-2);
+ font:400 .76rem/1 var(--font-mono);
+}
+#clock{color:var(--ink);min-width:4.4ch;text-align:right}
+#duration{color:var(--ink-3);min-width:4.4ch}
+#timeline{
+ position:relative;
+ flex:1;
+ height:2.45rem;
+ --mark:var(--ink);
+ --pos:0%;
+}
+#timeline.off{--mark:#5a5852}
+#timeline::before{
+ content:"";
+ position:absolute;
+ inset:1.68rem 0 auto;
+ height:4px;
+ border-radius:2px;
+ background:#252522;
+}
+#timeline::after{
+ content:"";
+ position:absolute;
+ left:0;
+ top:1.68rem;
+ width:var(--pos);
+ height:4px;
+ border-radius:2px 0 0 2px;
+ background:#4e4c47;
+ pointer-events:none;
+}
+#selection{
+ position:absolute;
+ top:1.68rem;
+ left:var(--start);
+ right:calc(100% - var(--end));
+ height:4px;
+ border-radius:2px;
+ background:var(--mark);
+ pointer-events:none;
+ z-index:1;
+}
+#seek{
+ position:absolute;
+ bottom:0;
+ left:-4px;
+ width:calc(100% + 8px);
+ height:1.35rem;
+ margin:0;
+ background:transparent;
+ appearance:none;
+ -webkit-appearance:none;
+ cursor:pointer;
+ z-index:3;
+}
+#seek:focus-visible{outline:none}
+#seek::-webkit-slider-thumb{
+ -webkit-appearance:none;
+ width:4px;
+ height:18px;
+ border-radius:1px;
+ background:var(--R);
+ border:none;
+ transition:transform .1s ease,background .1s ease;
+}
+#seek:hover::-webkit-slider-thumb,#seek:focus-visible::-webkit-slider-thumb{
+ transform:scaleX(1.35);
+ background:#ef7164;
+}
+#seek::-moz-range-thumb{
+ width:4px;
+ height:18px;
+ border-radius:1px;
+ background:var(--R);
+ border:none;
+}
+.handle{
+ position:absolute;
+ top:0;
+ width:1.25rem;
+ height:1.18rem;
+ line-height:1.18rem;
+ text-align:center;
+ background:var(--mark);
+ color:#111110;
+ font:600 .64rem/1.18rem var(--font-mono);
+ cursor:ew-resize;
+ touch-action:none;
+ user-select:none;
+ z-index:2;
+ transition:opacity .12s ease;
+}
+#timeline.off .handle{color:#e6e2da}
+.handle::after{
+ content:"";
+ position:absolute;
+ top:100%;
+ width:1px;
+ height:.75rem;
+ background:var(--mark);
+ pointer-events:none;
+}
+#startMark{right:calc(100% - var(--start));border-radius:3px 3px 0 3px}
+#endMark{left:var(--end);border-radius:3px 3px 3px 0}
+#startMark::after{right:0}
+#endMark::after{left:0}
+.handle:hover{opacity:.85}
+.handle:focus-visible{outline:1.5px solid var(--ink);outline-offset:2px}
+
+/* Flat Transport & Loop Row (No Outer Box) */
+nav{
+ gap:.5rem;
+ flex-wrap:wrap;
+ padding:.2rem 0 .35rem;
+}
+#play{
+ width:2.75rem;
+ padding:0;
+ background:var(--ink);
+ border-color:var(--ink);
+ color:#111110;
+}
+#play:hover{
+ background:#ffffff;
+ border-color:#ffffff;
+}
+#play:active{
+ background:#dcd7ce;
+ border-color:#dcd7ce;
+}
+#play .ico{width:.98rem;height:.98rem}
+#play .ico-pause{display:none}
+#play.playing .ico-play{display:none}
+#play.playing .ico-pause{display:inline-block}
+
+/* Joined Flat Stepper Group */
+.transport-group{
+ display:inline-flex;
+ align-items:center;
+ border:1px solid var(--line-strong);
+ border-radius:var(--r-sm);
+ overflow:hidden;
+ background:var(--surface);
+}
+.transport-group button{
+ height:calc(2.15rem - 2px);
+ width:2.1rem;
+ padding:0;
+ background:transparent;
+ border:none;
+ border-right:1px solid var(--line);
+ border-radius:0;
+ color:var(--ink-2);
+}
+.transport-group button:last-child{border-right:none}
+.transport-group button:hover:not(:disabled){
+ background:var(--surface-2);
+ color:var(--ink);
+}
+
+/* Minimal Hardware Pedal Indicator */
+#pedal{
+ display:inline-flex;
+ align-items:center;
+ gap:.45rem;
+ height:2.15rem;
+ padding:0 .65rem;
+ color:#7e7a72;
+ font:500 .7rem/1 var(--font-mono);
+ letter-spacing:.09em;
+ text-transform:uppercase;
+ user-select:none;
+ transition:color .1s ease;
+}
+#pedal::before{
+ content:"";
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ border:1.5px solid #4a4842;
+ background:transparent;
+ transition:background .08s ease,border-color .08s ease;
+}
+#pedal.down{color:var(--pedal)}
+#pedal.down::before{
+ background:var(--pedal);
+ border-color:var(--pedal);
+}
+
+/* Loop Controls */
+.loop-group{
+ display:inline-flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:.38rem;
+ margin-left:auto;
+}
+#reset{min-width:6.4rem}
+nav [aria-pressed=true]{
+ background:var(--surface-3);
+ border-color:var(--ink-2);
+ color:var(--ink);
+}
+#loop[aria-pressed=true] .ico{color:var(--R)}
+nav.custom #a,nav.custom #b{
+ background:var(--surface-2);
+ border-color:#595852;
+ color:var(--ink);
+}
+#a,#b{
+ gap:.4rem;
+ padding:0 .65rem 0 .4rem;
+}
+.ab-tag{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:1.2rem;
+ height:1.2rem;
+ border-radius:2px;
+ background:var(--surface-3);
+ color:var(--ink-2);
+ font:600 .66rem/1 var(--font-mono);
+ transition:background .12s ease,color .12s ease;
+}
+.ab-set{
+ font:400 .74rem/1 var(--font-sans);
+ color:#858179;
+}
+nav.custom #a .ab-tag,nav.custom #b .ab-tag{
+ background:var(--ink);
+ color:#111110;
+}
+.ab-val{
+ font:400 .76rem/1 var(--font-mono);
+ color:var(--ink-2);
+}
+nav.custom #a .ab-val,nav.custom #b .ab-val{color:var(--ink)}
+
+#notice{
+ color:var(--R-text);
+ font:400 .78rem/1.3 var(--font-sans);
+ text-align:right;
+ margin-top:.3rem;
+}
+#notice:empty{display:none}
+
+/* Chord Progression Ribbon */
+#list{
+ display:flex;
+ overflow-x:auto;
+ padding:.55rem 0 .45rem;
+ gap:4px;
+}
+#list button{
+ flex:1 0 5.4rem;
+ min-width:max-content;
+ height:auto;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:center;
+ gap:.2rem;
+ padding:.45rem .65rem .48rem;
+ background:var(--surface);
+ border:1px solid var(--line);
+ border-top:2px solid transparent;
+ border-radius:var(--r-sm);
+ color:var(--ink-2);
+ font:500 .95rem/1.15 var(--font-sans);
+ text-align:left;
+}
+#list time{
+ display:block;
+ font:400 .67rem/1 var(--font-mono);
+ color:var(--ink-3);
+}
+#list button:hover{
+ background:var(--surface-2);
+ border-color:var(--line-strong);
+ color:var(--ink);
+}
+#list button.on{
+ background:var(--surface-2);
+ border-color:var(--line-strong);
+ border-top-color:var(--ink);
+ color:var(--ink);
+}
+#list button.on time{color:var(--ink-2)}
+#list button .chord-fmt .ext{color:var(--ink-3)}
+#list button.on .chord-fmt .ext{color:var(--ink-2)}
+
+/* 88-Key Flat-Sculpted Architectural Keyboard */
+#board{
+ flex:1;
+ display:flex;
+ min-width:0;
+ max-width:100%;
+ min-height:clamp(6.8rem,17.5vh,12.8rem);
+ max-height:max(12.8rem,13.5vw);
+ padding:0 4px 5px;
+ background:#0b0b0a;
+ border:1px solid var(--line-strong);
+ border-radius:var(--r-md);
+ overflow:hidden;
+}
+#keys{
+ position:relative;
+ flex:1;
+ margin-top:4px;
+ border-top:3px solid var(--felt);
+}
+i{
+ position:absolute;
+ height:100%;
+ background:#eeeae0;
+ border:1px solid #1e1e1c;
+ border-top:none;
+ box-shadow:inset 0 -4px 0 #dcd7cb;
+ border-radius:0 0 3px 3px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ padding-bottom:.42rem;
+ color:#6e6a62;
+ font:500 min(.8vw,.7rem)/1 var(--font-mono);
+ font-style:normal;
+ user-select:none;
+ transition:background .06s ease,box-shadow .06s ease;
+}
+.black{
+ height:62%;
+ background:#1b1b1a;
+ border:1px solid #0b0b0a;
+ border-top:none;
+ box-shadow:inset 0 -5px 0 #10100f;
+ border-radius:0 0 3px 3px;
+ z-index:2;
+ padding-bottom:.42rem;
+ font-size:min(.65vw,.62rem);
+}
+
+/* Active Struck Keys — Steel Blue (LH) & Vermilion (RH) */
+i.l{
+ background:var(--L);
+ color:#0c1728;
+ font-weight:600;
+ box-shadow:inset 0 -2px 0 #4d75b5;
+}
+i.r{
+ background:var(--R);
+ color:#240c0a;
+ font-weight:600;
+ box-shadow:inset 0 -2px 0 #b24338;
+}
+.black.l{
+ background:#5783cc;
+ border-color:#1c3152;
+ color:#091322;
+ box-shadow:inset 0 -3px 0 #3f66a6;
+}
+.black.r{
+ background:#cc5246;
+ border-color:#4d1a15;
+ color:#210a08;
+ box-shadow:inset 0 -3px 0 #9c382e;
+}
+
+/* Held / Chord-Tone Keys */
+i.hl{
+ background:var(--L-held);
+ color:#304d78;
+ box-shadow:inset 0 -4px 0 #b7c8e0;
+}
+i.hr{
+ background:var(--R-held);
+ color:#783029;
+ box-shadow:inset 0 -4px 0 #dfb8b4;
+}
+.black.hl{
+ background:var(--L-held-black);
+ border-color:#121b29;
+ box-shadow:inset 0 -4px 0 #1f2c40;
+}
+.black.hr{
+ background:var(--R-held-black);
+ border-color:#261311;
+ box-shadow:inset 0 -4px 0 #3d1f1c;
+}
+
+/* Clean Hairline Notes Accordion (No Card Wrapper) */
+details{
+ margin-top:.9rem;
+ border-top:1px solid var(--line);
+ color:var(--ink-2);
+ font-size:.8125rem;
+}
+summary{
+ display:flex;
+ align-items:center;
+ gap:.5rem;
+ padding:.7rem 0;
+ cursor:pointer;
+ list-style:none;
+ font:500 .78rem/1.2 var(--font-sans);
+ color:var(--ink-2);
+ user-select:none;
+ transition:color .12s ease;
+}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{color:var(--ink)}
+summary .chevron{
+ width:12px;
+ height:12px;
+ color:var(--ink-3);
+ transition:transform .14s ease,color .12s ease;
+}
+details[open] summary .chevron{transform:rotate(90deg);color:var(--ink)}
+.details-body{
+ padding:.15rem 0 .6rem 1.25rem;
+ display:grid;
+ gap:.65rem;
+ line-height:1.62;
+ max-width:92ch;
+}
+#desc{color:var(--ink)}
+#desc:empty{display:none}
+.guide-text{color:var(--ink-2)}
+kbd{
+ display:inline-block;
+ padding:.08rem .34rem;
+ margin:0 .08rem;
+ border-radius:3px;
+ background:var(--surface);
+ border:1px solid var(--line-strong);
+ color:var(--ink);
+ font:500 .72rem/1.25 var(--font-mono);
+}
+
+#error{
+ margin-top:.6rem;
+ padding:.55rem .8rem;
+ border-radius:var(--r-sm);
+ background:#241615;
+ border:1px solid #592d29;
+ color:#ebb0aa;
+ font-size:.8125rem;
+}
+#error:empty{display:none}
+
+/* Responsive Breakpoints */
+@media(max-width:1200px){
+ main{gap:1.35rem}
+ #workspace:has(aside:not([hidden])){gap:1.25rem}
+}
+@media(max-width:1100px){
+ .header-controls{width:100%;margin-left:0}
+ #mix{margin-right:auto}
+}
+@media(max-width:960px){
+ body{padding:0 1rem 1rem}
+ #workspace:has(aside:not([hidden])){display:block}
+ #library{
+  flex-direction:row;
+  align-items:stretch;
+  gap:.4rem;
+  max-height:none;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:0 0 .85rem;
+  border-right:none;
+  border-bottom:1px solid var(--line);
+  margin-bottom:1rem;
+ }
+ #library small{
+  display:flex;
+  align-items:center;
+  border-bottom:none;
+  border-right:1px solid var(--line);
+  padding:0 .85rem 0 0;
+  margin:0 .2rem 0 0;
+  white-space:nowrap;
+ }
+ #library a{
+  flex:0 0 auto;
+  min-width:11.5rem;
+  border-left:none;
+  border-bottom:2px solid transparent;
+  border-radius:var(--r-sm) var(--r-sm) 0 0;
+  padding:.45rem .7rem;
+ }
+ #library a[aria-current]{border-bottom-color:var(--ink)}
+ .sub{font-size:.78rem}
+}
+@media(max-width:740px){
+ main{display:block}
+ .video-frame{max-height:28vh;margin-bottom:.9rem}
+ video{max-height:28vh}
+ #part-wrap .combo-menu{left:0;right:auto}
+ #board{overflow-x:auto;-webkit-overflow-scrolling:touch;min-height:8.5rem;max-height:10.5rem}
+ #keys{flex:0 0 54rem;min-width:54rem}
+ i,.black{font-size:.6rem}
+ .loop-group{margin-left:0;width:100%}
+ .ab-set{display:none}
+ header{margin-bottom:.85rem}
+}
+@media(max-width:540px){
+ body{padding:0 .75rem 1rem}
+ header{padding:.8rem 0 .75rem;gap:.6rem}
+ .header-controls{gap:.45rem}
+ #mix{width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto}
+ #mix label{flex:1 1 auto;justify-content:center;padding:0 .45rem;gap:.32rem;font-size:.74rem}
+ #part-wrap{flex:1 1 auto;min-width:0}
+ #part-wrap .combo-btn{width:100%;min-width:0;max-width:none}
+ #library{gap:.35rem;padding-bottom:.65rem;margin-bottom:.75rem}
+ #library small{padding-right:.6rem;font-size:.6rem}
+ #library a{min-width:9.5rem;padding:.4rem .55rem}
+ .progress{gap:.55rem;font-size:.72rem}
+ nav{gap:.4rem}
+ #pedal{padding:0 .35rem;font-size:.66rem}
+ .loop-group{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
+ .loop-group button{padding:0 .4rem;font-size:.74rem;min-width:0}
+ #loop,#reset,#repeatChord{grid-column:span 2}
+ #a,#b{grid-column:span 3;justify-content:center}
+ #reset{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
 </style>
-<header><h1 id="title"></h1><span class="sub" id="artist"></span><div id="mix" role="group" aria-label="Audio mix" hidden>
-<label title="Keep the piano. Turn off Vocals and Rest to hear piano alone."><input type="checkbox" value="piano" checked>Piano</label>
-<label title="Keep the singing and spoken voice."><input type="checkbox" value="voice" checked>Vocals</label>
-<label title="Keep the audience, ambience and other instruments."><input type="checkbox" value="rest" checked>Rest</label>
-<label title="Play the written notes of both hands with a piano sound. Turn off Piano, Vocals and Rest to hear them alone."><input type="checkbox" id="synth">Transcription</label>
-</div><select class="push" id="part" title="Jump to a section and loop it from the start." aria-label="Section"></select><a id="midi" title="Download both hands as a two-track MIDI file.">MIDI ↓</a></header>
+</head>
+<body>
+<header>
+ <div class="title-block">
+  <h1 id="title"></h1>
+  <span class="sub" id="artist"></span>
+ </div>
+ <div class="header-controls">
+  <div id="mix" role="group" aria-label="Audio mix" hidden>
+   <label title="Keep the piano. Turn off Vocals and Rest to hear piano alone."><input type="checkbox" value="piano" checked>Piano</label>
+   <label title="Keep the singing and spoken voice."><input type="checkbox" value="voice" checked>Vocals</label>
+   <label title="Keep the audience, ambience and other instruments."><input type="checkbox" value="rest" checked>Rest</label>
+   <label class="synth-toggle" title="Play the written notes of both hands with a piano sound. Turn off Piano, Vocals and Rest to hear them alone."><input type="checkbox" id="synth">Transcription</label>
+  </div>
+  <div class="select-wrap align-right" id="part-wrap">
+   <select id="part" title="Jump to a section and loop it from the start." aria-label="Section"></select>
+  </div>
+  <a id="midi" class="btn" title="Download both hands as a two-track MIDI file.">
+   <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8m0 0L4.75 7.25M8 10.5l3.25-3.25M3 13.25h10"/></svg>
+   MIDI
+  </a>
+ </div>
+</header>
+
 <div id="workspace">
-<aside id="library" hidden aria-label="Library"><small>My lessons</small></aside>
-<main>
-<video id="v" title="Click to play or pause the recording." playsinline preload="auto" aria-label="Recording"></video>
-<section>
-<div class="head">
-<div><small>Now</small><h2 id="chord"></h2></div>
-<div><small>Next</small><div id="next"></div></div>
-<div class="hand left"><label title="Show or hide left-hand highlights."><input id="left" aria-description="Show or hide left-hand highlights." type="checkbox" checked>Left hand</label><span id="lh"></span></div>
-<div class="hand right"><label title="Show or hide right-hand highlights."><input id="right" aria-description="Show or hide right-hand highlights." type="checkbox" checked>Right hand</label><span id="rh"></span></div>
+ <aside id="library" hidden aria-label="Library"><small>My lessons</small></aside>
+ <main>
+  <div class="video-frame">
+   <video id="v" title="Click to play or pause the recording." playsinline preload="auto" aria-label="Recording"></video>
+  </div>
+  <section class="readout">
+   <div>
+    <div class="head">
+     <div><small>Now</small><h2 id="chord"></h2></div>
+     <div><small>Next</small><div id="next"></div></div>
+     <div class="hand left" id="leftHandBox">
+      <label class="hand-toggle" title="Show or hide left-hand highlights."><input id="left" aria-description="Show or hide left-hand highlights." type="checkbox" checked>Left hand</label>
+      <span id="lh" class="note-list"></span>
+     </div>
+     <div class="hand right" id="rightHandBox">
+      <label class="hand-toggle" title="Show or hide right-hand highlights."><input id="right" aria-description="Show or hide right-hand highlights." type="checkbox" checked>Right hand</label>
+      <span id="rh" class="note-list"></span>
+     </div>
+    </div>
+    <p lang="uk" id="tip"></p>
+   </div>
+   <div class="row tools">
+    <div id="pairs" class="row">
+     <button id="one"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 0 1 9.6-3.7l1.4 1.4M13.5 2.5v3.2h-3.2M13.5 8a5.5 5.5 0 0 1-9.6 3.7l-1.4-1.4M2.5 13.5v-3.2h3.2"/></svg>Intro I</button>
+     <button id="two"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 0 1 9.6-3.7l1.4 1.4M13.5 2.5v3.2h-3.2M13.5 8a5.5 5.5 0 0 1-9.6 3.7l-1.4-1.4M2.5 13.5v-3.2h3.2"/></svg>Intro II</button>
+    </div>
+   </div>
+  </section>
+ </main>
 </div>
-<p lang="uk" id="tip"></p>
-<div class="row tools"><div id="pairs" class="row"><button id="one">↻ Intro I</button><button id="two">↻ Intro II</button></div></div>
-</section>
-</main></div>
-<div class="row progress"><span id="clock"></span><div id="timeline">
-<div id="selection"></div>
-<input type="range" id="seek" title="Scrub through the recording. Moving outside the loop turns it off." min="0" step=".01" aria-label="Time">
-<span id="startMark" class="handle" role="slider" tabindex="0" aria-label="Loop start">A</span>
-<span id="endMark" class="handle" role="slider" tabindex="0" aria-label="Loop end">B</span>
-</div><span id="duration"></span></div>
+
+<div class="row progress">
+ <span id="clock"></span>
+ <div id="timeline">
+  <div id="selection"></div>
+  <input type="range" id="seek" title="Scrub through the recording. Moving outside the loop turns it off." min="0" step=".01" aria-label="Time">
+  <span id="startMark" class="handle" role="slider" tabindex="0" aria-label="Loop start">A</span>
+  <span id="endMark" class="handle" role="slider" tabindex="0" aria-label="Loop end">B</span>
+ </div>
+ <span id="duration"></span>
+</div>
+
 <nav>
-<button id="play" aria-label="Play" title="Play (Space)">▶</button><button id="prev" title="Pause at the previous step (←)." aria-label="Previous step">←</button><button id="nextBtn" title="Pause at the next step (→)." aria-label="Next step">→</button>
-<button id="again" title="Play from point A." aria-label="Restart loop">↺</button>
-<select id="rate" title="Change playback speed without changing pitch." aria-label="Speed"><option value=".5">0.5×</option><option value=".7">0.7×</option><option value=".85">0.85×</option><option value="1" selected>1×</option></select>
-<span id="pedal" title="Lit while the sustain pedal is down in the recording." hidden>Pedal</span>
-<button class="push" id="loop" title="Turn repetition on or off without losing the selection." aria-pressed="true">↻ Loop</button>
-<button id="reset" aria-pressed="false">Full intro</button>
-<button id="repeatChord" title="Loop the current chord and its fills. Click again to restore your A–B loop." aria-pressed="false">Loop chord</button>
-<button id="a" title="Set A just before the current position."></button>
-<button id="b" title="Set B just before this step and return to A."></button>
+ <button id="play" aria-label="Play" title="Play (Space)">
+  <svg class="ico ico-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.2 2.8a.65.65 0 0 1 1-.56l8.3 5.2a.65.65 0 0 1 0 1.12l-8.3 5.2a.65.65 0 0 1-1-.56V2.8z"/></svg>
+  <svg class="ico ico-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3.2" height="11" rx=".8"/><rect x="9.3" y="2.5" width="3.2" height="11" rx=".8"/></svg>
+ </button>
+ <div class="transport-group">
+  <button id="prev" title="Pause at the previous step (←)." aria-label="Previous step">
+   <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.25 3.5 5.75 8l4.5 4.5"/></svg>
+  </button>
+  <button id="nextBtn" title="Pause at the next step (→)." aria-label="Next step">
+   <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.75 3.5 10.25 8l-4.5 4.5"/></svg>
+  </button>
+  <button id="again" title="Play from point A." aria-label="Restart loop">
+   <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.2A5 5 0 1 1 4.5 11.4M3 3.5v3.8h3.8"/></svg>
+  </button>
+ </div>
+ <div class="select-wrap" id="rate-wrap">
+  <select id="rate" title="Change playback speed without changing pitch." aria-label="Speed">
+   <option value=".5">0.5×</option>
+   <option value=".7">0.7×</option>
+   <option value=".85">0.85×</option>
+   <option value="1" selected>1×</option>
+  </select>
+ </div>
+ <span id="pedal" title="Lit while the sustain pedal is down in the recording." hidden>Pedal</span>
+ <div class="loop-group">
+  <button id="loop" title="Turn repetition on or off without losing the selection." aria-pressed="true">
+   <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 0 1 9.6-3.7l1.4 1.4M13.5 2.5v3.2h-3.2M13.5 8a5.5 5.5 0 0 1-9.6 3.7l-1.4-1.4M2.5 13.5v-3.2h3.2"/></svg>
+   <span class="lbl">Loop on</span>
+  </button>
+  <button id="reset" aria-pressed="false">Full intro</button>
+  <button id="repeatChord" title="Loop the current chord and its fills. Click again to restore your A–B loop." aria-pressed="false">Loop chord</button>
+  <button id="a" title="Set A just before the current position."><span class="ab-tag">A</span><span class="ab-set">Set</span><span class="ab-val"></span></button>
+  <button id="b" title="Set B just before this step and return to A."><span class="ab-tag">B</span><span class="ab-set">Set</span><span class="ab-val"></span></button>
+ </div>
 </nav>
 <div id="notice" role="status"></div>
 <div id="list" aria-label="Chords"></div>
 <div id="board"><div id="keys" role="img"></div></div>
 
-<details><summary title="Show or hide lesson notes and playback instructions.">Lesson notes and controls</summary><p lang="uk" id="desc"></p>
-Press Space to play or pause. The row above the keyboard shows the chords. Use the arrow keys to step through each attack. Bright keys are the notes of the current attack. Pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop. Use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click Set start, then pause on the first step to leave out and click Set end. Orange means the loop is on. Gray keeps the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. Check Piano, Vocals and Rest for the original recording. Clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</details>
+<details>
+ <summary title="Show or hide lesson notes and playback instructions.">
+  <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+  Lesson notes and controls
+ </summary>
+ <div class="details-body">
+  <p lang="uk" id="desc"></p>
+  <p class="guide-text">Press <kbd>Space</kbd> to play or pause. The row above the keyboard shows the chords. Use <kbd>←</kbd> and <kbd>→</kbd> to step through each attack. Bright keys are the notes of the current attack; pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop, or use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click A, then pause on the first step to leave out and click B. Bright loop markers mean the loop is on; dim markers keep the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. Check Piano, Vocals and Rest for the original recording; clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</p>
+ </div>
+</details>
 <p id="error" role="alert"></p>
+
 <script>
 const lesson=LESSON_DATA
 const {events:D,sections:S}=lesson
 const $=id=>document.getElementById(id),v=$('v')
 const keyNames='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '),note=m=>keyNames[m%12]+(Math.floor(m/12)-1)
 const fmt=t=>{const n=Math.round(t*100);return Math.floor(n/6000)+':'+(n%6000/100).toFixed(2).padStart(5,'0')}
+
+function appendAccidentalText(parent,text){
+ const parts=text.split(/(♭|♯)/)
+ for(const p of parts){
+  if(!p)continue
+  if(p==='♭'||p==='♯'){
+   const s=document.createElement('span')
+   s.className='acc'
+   s.textContent=p
+   parent.append(s)
+  }else parent.append(p)
+ }
+}
+function renderChord(el,name){
+ el.replaceChildren()
+ const wrap=document.createElement('span')
+ wrap.className='chord-fmt'
+ const m=name.match(/^([A-G])(♭|♯)?([^/]*)(?:\/(.+))?$/)
+ if(!m){wrap.textContent=name;el.append(wrap);return}
+ const [,root,acc,ext,bass]=m
+ wrap.append(root)
+ if(acc){const s=document.createElement('span');s.className='acc';s.textContent=acc;wrap.append(s)}
+ if(ext){const s=document.createElement('span');s.className='ext';s.textContent=ext;wrap.append(s)}
+ if(bass){
+  const sl=document.createElement('span');sl.className='slash';sl.textContent='/'
+  const bs=document.createElement('span');bs.className='bass';appendAccidentalText(bs,bass)
+  wrap.append(sl,bs)
+ }
+ el.append(wrap)
+}
+function renderNotes(el,midiNotes){
+ el.replaceChildren()
+ for(const m of midiNotes){
+  const pill=document.createElement('span')
+  pill.className='note-pill'
+  appendAccidentalText(pill,note(m))
+  el.append(pill)
+ }
+}
+
+// Accessible flat custom dropdown synced with the underlying <select>
+const combos=[]
+function enhanceSelect(select){
+ const wrap=select.parentElement
+ const btn=document.createElement('button')
+ btn.type='button'
+ btn.className='combo-btn'
+ btn.setAttribute('aria-haspopup','listbox')
+ btn.setAttribute('aria-expanded','false')
+ if(select.title)btn.title=select.title
+ if(select.getAttribute('aria-label'))btn.setAttribute('aria-label',select.getAttribute('aria-label'))
+ const label=document.createElement('span')
+ label.className='combo-label'
+ btn.append(label)
+ btn.insertAdjacentHTML('beforeend','<svg class="chevron" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.75 6 6.25l4.5-4.5"/></svg>')
+ const menu=document.createElement('div')
+ menu.className='combo-menu'
+ menu.setAttribute('role','listbox')
+ wrap.append(btn,menu)
+
+ function close(restoreFocus){
+  if(!wrap.classList.contains('open'))return
+  wrap.classList.remove('open','up')
+  btn.setAttribute('aria-expanded','false')
+  if(restoreFocus)btn.focus()
+ }
+ function open(){
+  for(const c of combos)if(c.wrap!==wrap)c.close()
+  const rect=btn.getBoundingClientRect()
+  const spaceBelow=window.innerHeight-rect.bottom
+  const spaceAbove=rect.top
+  wrap.classList.toggle('up',spaceBelow<220&&spaceAbove>spaceBelow)
+  wrap.classList.add('open')
+  btn.setAttribute('aria-expanded','true')
+  const cur=menu.querySelector('[aria-selected=true]')
+  if(cur)cur.scrollIntoView({block:'nearest'})
+ }
+ function sync(){
+  const sel=select.options[select.selectedIndex]
+  label.textContent=sel?sel.textContent:''
+  menu.replaceChildren()
+  for(const opt of select.options){
+   const item=document.createElement('button')
+   item.type='button'
+   item.className='combo-opt'
+   item.setAttribute('role','option')
+   item.setAttribute('aria-selected',opt.selected?'true':'false')
+   item.textContent=opt.textContent
+   item.onclick=()=>{
+    const changed=select.value!==opt.value
+    select.value=opt.value
+    sync()
+    close()
+    btn.blur()
+    if(changed)select.dispatchEvent(new Event('change',{bubbles:true}))
+   }
+   menu.append(item)
+  }
+ }
+ btn.onclick=e=>{
+  e.stopPropagation()
+  if(wrap.classList.contains('open'))close();else open()
+ }
+ btn.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault()
+   if(!wrap.classList.contains('open'))open()
+   const opts=[...menu.children]
+   const i=opts.findIndex(o=>o.getAttribute('aria-selected')==='true')
+   const next=opts[Math.max(0,Math.min(opts.length-1,i+(e.key==='ArrowDown'?1:-1)))]
+   if(next)next.focus()
+  }else if(e.key==='Escape')close(true)
+ }
+ menu.onkeydown=e=>{
+  const opts=[...menu.children],i=opts.indexOf(document.activeElement)
+  if(e.key==='ArrowDown'){e.preventDefault();opts[(i+1)%opts.length]?.focus()}
+  else if(e.key==='ArrowUp'){e.preventDefault();opts[(i-1+opts.length)%opts.length]?.focus()}
+  else if(e.key==='Escape'){e.preventDefault();close(true)}
+  else if(e.key==='Tab')close()
+ }
+ select.addEventListener('change',sync)
+ const api={wrap,sync,close}
+ combos.push(api)
+ sync()
+ return api
+}
+document.addEventListener('click',e=>{for(const c of combos)if(!c.wrap.contains(e.target))c.close()})
+
+const partCombo=enhanceSelect($('part'))
+const rateCombo=enhanceSelect($('rate'))
+
 if(lesson.library){
  $('library').hidden=false
  for(const item of lesson.library){
@@ -173,12 +1389,13 @@ if(lesson.library){
   artist.textContent=[item.artist,item.version].filter(Boolean).join(' · ')
   status.textContent=item.error?'Broken: '+item.error:item.pending?'Pending':item.verified===true?'Verified at the piano':'Draft'
   status.classList.toggle('confirmed',item.verified===true)
+  status.classList.toggle('broken',!!item.error)
   link.append(item.title,artist,status)
   $('library').append(link)
  }
 }
 document.title=$('title').textContent=lesson.title
-$('artist').textContent=[lesson.artist,lesson.version].filter(Boolean).join('　/　')
+$('artist').textContent=[lesson.artist,lesson.version].filter(Boolean).join(' · ')
 $('desc').textContent=lesson.description
 document.body.classList.toggle('audio',lesson.audio)
 // Every lesson remembers its own settings, position and loop.
@@ -195,6 +1412,7 @@ for(const [key,value] of Object.entries(saved(settings)??{})){
  if(el===$('rate')){if([...el.options].some(o=>o.value===value))el.value=value}
  else if(el)el.checked=value===true
 }
+rateCombo.sync()
 document.addEventListener('change',()=>saved(settings,Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,el===$('rate')?el.value:el.checked]))))
 let switching=null,sourceKey=''
 const mixer=$('mix')
@@ -251,6 +1469,7 @@ for(let m=21;m<=108;m++){
 }
 console.assert(keys.size===88&&white===52)
 S.forEach(([,name],i)=>$('part').add(new Option(name,i)))
+partCombo.sync()
 $('pedal').hidden=!lesson.pedal?.length
 let sec=-1,idx=-1,lo,hi,first,loop=true,groups=[],active=-1
 let mode='custom',custom
@@ -261,6 +1480,7 @@ function fullRange(j){
 function section(j){
  sec=j
  $('part').value=j
+ partCombo.sync()
  $('tip').textContent=S[j][2]
  first=S[j][0]
  const name=fullRange(j)[2]
@@ -275,9 +1495,10 @@ function section(j){
   const name=D[i][2].replace(/↑$/,'')
   if(groups.at(-1)?.name===name)continue
   groups.push({start:i,name})
-  const btn=document.createElement('button'),time=document.createElement('time')
+  const btn=document.createElement('button'),time=document.createElement('time'),chordEl=document.createElement('span')
   time.textContent=fmt(D[i][0])
-  btn.append(time,name)
+  renderChord(chordEl,name)
+  btn.append(time,chordEl)
   btn.title='Pause at the start of '+D[i][2]+'.'
   btn.onclick=()=>jump(i)
   $('list').append(btn)
@@ -317,13 +1538,17 @@ function show(i){
  const left=leftHand(i),right=rightHand(i)
  const steps=D.slice(from,end).map((_,n)=>from+n),belongs=inChord(groups[k].name)
  const holdLeft=steps.flatMap(leftHand).filter(belongs),holdRight=steps.flatMap(rightHand).filter(belongs)
- $('chord').textContent=groups[k].name
- $('chord').classList.toggle('long',$('chord').textContent.length>5)
- $('next').textContent=end<D.length?D[end][2].replace(/↑$/,''):'—'
- $('lh').textContent=left.map(note).join(' ')
- $('rh').textContent=right.map(note).join(' ')
+ const chordName=groups[k].name
+ renderChord($('chord'),chordName)
+ $('chord').classList.toggle('long',chordName.length>5)
+ const nextName=end<D.length?D[end][2].replace(/↑$/,''):'—'
+ renderChord($('next'),nextName)
+ renderNotes($('lh'),left)
+ renderNotes($('rh'),right)
  $('rh').classList.toggle('dense',right.length>=5)
- $('keys').ariaLabel='Left hand '+$('lh').textContent+', right hand '+$('rh').textContent
+ $('leftHandBox').classList.toggle('muted',!$('left').checked)
+ $('rightHandBox').classList.toggle('muted',!$('right').checked)
+ $('keys').ariaLabel='Left hand '+left.map(note).join(' ')+', right hand '+right.map(note).join(' ')
  for(const [m,k] of keys){
   const l=left.includes(m)&&$('left').checked,r=right.includes(m)&&$('right').checked
   const hr=!l&&!r&&holdRight.includes(m)&&$('right').checked,hl=!l&&!r&&!hr&&holdLeft.includes(m)&&$('left').checked
@@ -340,11 +1565,11 @@ function setLoop(on,scope=mode){
  $('notice').textContent=''
  $('reset').setAttribute('aria-pressed',on&&mode==='full')
  $('repeatChord').setAttribute('aria-pressed',on&&mode==='chord')
- $('loop').parentElement.classList.toggle('custom',on&&mode==='custom')
+ $('loop').closest('nav').classList.toggle('custom',on&&mode==='custom')
  $('loop').setAttribute('aria-pressed',on)
- $('loop').textContent=on?'↻ Loop on':'↻ Loop off'
- $('a').textContent='Set start · '+fmt(lo)
- $('b').textContent='Set end · '+fmt(hi)
+ $('loop').querySelector('.lbl').textContent=on?'Loop on':'Loop off'
+ $('a').querySelector('.ab-val').textContent=fmt(lo)
+ $('b').querySelector('.ab-val').textContent=fmt(hi)
  $('timeline').classList.toggle('off',!on)
  for(const [side,time,min,max] of [['start',lo,0,hi-gap],['end',hi,lo+gap,v.duration]]){
   $('timeline').style.setProperty('--'+side,100*time/v.duration+'%')
@@ -512,7 +1737,7 @@ for(const [j,[i,end]] of (lesson.pairs??[]).entries()){
  btn.setAttribute('aria-description',btn.title)
  btn.onclick=()=>{segment(i,end);start()}
 }
-document.addEventListener('click',e=>{if(e.detail&&e.target.matches('button,input[type=checkbox]'))e.target.blur()})
+document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button,input[type=checkbox]'))e.target.closest('button,input[type=checkbox]').blur()})
 document.onkeydown=e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input,button,summary'))return
  if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){
@@ -522,7 +1747,7 @@ document.onkeydown=e=>{
 }
 v.onplay=v.onpause=()=>{
  const button=$('play'),action=v.paused?'Play':'Pause'
- button.textContent=v.paused?'▶':'Ⅱ'
+ button.classList.toggle('playing',!v.paused)
  button.setAttribute('aria-label',action)
  button.title=action+' (Space)'
 }
@@ -533,6 +1758,7 @@ function tick(){
  if(t-.035>=lo+gap&&$('notice').textContent)$('notice').textContent=''
  $('clock').textContent=fmt(t)
  $('seek').value=t
+ if(v.duration)$('timeline').style.setProperty('--pos',100*t/v.duration+'%')
  let i=Math.max(0,D.findLastIndex(d=>d[0]<=t+.025))
  if(loop&&t>=lo-.001&&t<lo+.14&&D[i][0]<lo&&D[i+1]?.[0]<=lo+.14)i++
  if(i!==idx)show(i)
@@ -586,4 +1812,6 @@ const midi=new Uint8Array([77,84,104,100,0,0,0,6,0,1,0,2,1,224,...track(0),...tr
 $('midi').href=URL.createObjectURL(new Blob([midi],{type:'audio/midi'}))
 $('midi').download=lesson.midi
 }
-</script></html>
+</script>
+</body>
+</html>
