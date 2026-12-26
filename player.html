@@ -103,6 +103,10 @@ details p{padding:.625rem 0}
 #mix{display:flex;align-items:center;flex-wrap:wrap;gap:.875rem;margin-left:auto;font-size:.875rem}
 #mix input{accent-color:var(--L)}
 #mix #synth{accent-color:var(--R)}
+#pedal{display:flex;align-items:center;gap:.5rem;margin-left:.75rem;color:var(--dim);font-size:.875rem}
+#pedal:before{content:"";width:.875rem;height:.875rem;border:2px solid #77776f;border-radius:50%}
+#pedal.down{color:#ffe08a}
+#pedal.down:before{background:#ffe08a;border-color:#ffe08a;box-shadow:0 0 .75rem #ffe08a99}
 #mix:not([hidden])+select{margin-left:.5rem}
 header{flex-wrap:wrap}
 @media(max-width:1100px){#mix{order:1;width:100%;margin:0}#mix:not([hidden])+select{margin-left:auto}}
@@ -138,6 +142,7 @@ header{flex-wrap:wrap}
 <button id="play" aria-label="Play" title="Play (Space)">▶</button><button id="prev" title="Pause at the previous step (←)." aria-label="Previous step">←</button><button id="nextBtn" title="Pause at the next step (→)." aria-label="Next step">→</button>
 <button id="again" title="Play from point A." aria-label="Restart loop">↺</button>
 <select id="rate" title="Change playback speed without changing pitch." aria-label="Speed"><option value=".5">0.5×</option><option value=".7">0.7×</option><option value=".85">0.85×</option><option value="1" selected>1×</option></select>
+<span id="pedal" title="Lit while the sustain pedal is down in the recording." hidden>Pedal</span>
 <button class="push" id="loop" title="Turn repetition on or off without losing the selection." aria-pressed="true">↻ Loop</button>
 <button id="reset" aria-pressed="false">Full intro</button>
 <button id="repeatChord" title="Loop the current chord and its fills. Click again to restore your A–B loop." aria-pressed="false">Loop chord</button>
@@ -149,7 +154,7 @@ header{flex-wrap:wrap}
 <div id="board"><div id="keys" role="img"></div></div>
 
 <details><summary title="Show or hide lesson notes and playback instructions.">Lesson notes and controls</summary><p lang="uk" id="desc"></p>
-Press Space to play or pause. The row above the keyboard shows the chords. Use the arrow keys to step through each attack. Bright keys are the notes of the current attack. Pale keys are the other notes of the same chord. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop. Use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click Set start, then pause on the first step to leave out and click Set end. Orange means the loop is on. Gray keeps the selection without repeating it. The two intro loops let you compare the opening hits. The Alt. notes option shows a different set of right-hand notes at the marked time. Hand controls only change the highlights. The MIDI file uses the main version with the written left-hand notes. Check Piano, Vocals and Rest for the original recording. Clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</details>
+Press Space to play or pause. The row above the keyboard shows the chords. Use the arrow keys to step through each attack. Bright keys are the notes of the current attack. Pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop. Use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click Set start, then pause on the first step to leave out and click Set end. Orange means the loop is on. Gray keeps the selection without repeating it. The two intro loops let you compare the opening hits. The Alt. notes option shows a different set of right-hand notes at the marked time. Hand controls only change the highlights. The MIDI file uses the main version with the written left-hand notes. Check Piano, Vocals and Rest for the original recording. Clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</details>
 <p id="error" role="alert"></p>
 <script>
 const lesson=LESSON_DATA
@@ -174,6 +179,21 @@ document.title=$('title').textContent=lesson.title
 $('artist').textContent=[lesson.artist,lesson.version].filter(Boolean).join('　/　')
 $('desc').textContent=lesson.description
 document.body.classList.toggle('audio',lesson.audio)
+// Settings are shared by all lessons. The position and loop belong to one lesson.
+function saved(key,value){
+ try{
+  if(value===undefined)return JSON.parse(localStorage.getItem(key))
+  localStorage.setItem(key,JSON.stringify(value))
+ }catch{return null} // storage can be blocked, for example in a private window
+}
+const settings='piano-papl',place=settings+':'+lesson.current
+const controls=Object.fromEntries([...document.querySelectorAll('input[type=checkbox],#rate')].map(el=>[el.id||el.value,el]))
+for(const [key,value] of Object.entries(saved(settings)??{})){
+ const el=controls[key]
+ if(el===$('rate')){if([...el.options].some(o=>o.value===value))el.value=value}
+ else if(el)el.checked=value===true
+}
+document.addEventListener('change',()=>saved(settings,Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,el===$('rate')?el.value:el.checked]))))
 let switching=null,sourceKey=''
 const mixer=$('mix')
 mixer.hidden=!lesson.tracks&&!D.length
@@ -214,6 +234,7 @@ if(!D.length){
  v.style.display="block"
  v.controls=true
  v.src=lesson.src
+ if(lesson.tracks)mixer.onchange()
 }else{
 const keys=new Map()
 let white=0
@@ -228,6 +249,7 @@ for(let m=21;m<=108;m++){
 }
 console.assert(keys.size===88&&white===52)
 S.forEach(([,name],i)=>$('part').add(new Option(name,i)))
+$('pedal').hidden=!lesson.pedal?.length
 let sec=-1,idx=-1,lo,hi,first,loop=true,groups=[],active=-1
 const variants=new Set()
 let mode='custom',custom
@@ -381,10 +403,14 @@ for(const side of ['start','end']){
   move(e.key==='Home'?0:e.key==='End'?v.duration:value()+step)
  }
 }
-// Plays the written notes in time with the recording. Each hand holds its notes until its next attack.
+// Plays the written notes in time with the recording. Each hand holds its notes until its next attack,
+// and the pedal holds them until it is lifted.
+const pedal=lesson.pedal??[]
+const pedalAt=t=>pedal.find(([down,up])=>down<=t&&t<up)
 const synth=$('synth')
 let ctx,bus,piano,voices=[],cue=null
 function wake(){
+ if(!lesson.piano){$('error').textContent='The server is older than this page. Close its window, run start.cmd again and reload.';return}
  if(!ctx){
   ctx=new AudioContext()
   bus=new DynamicsCompressorNode(ctx,{threshold:-12,ratio:4})
@@ -397,14 +423,17 @@ function wake(){
  }
  ctx.resume()
 }
-function strike(m,when,until){
+// Loudness runs from 1 to 127. Soft notes are also darker, as on a real piano.
+function strike(m,when,until,loudness=95){
+ for(const x of voices)if(x.m===m)x.env.gain.setTargetAtTime(0,when,.04) // the same string is struck again
  const {m:root,buffer,from}=piano.reduce((a,b)=>Math.abs(b.m-m)<Math.abs(a.m-m)?b:a)
- const source=new AudioBufferSourceNode(ctx,{buffer,playbackRate:2**((m-root)/12)}),env=new GainNode(ctx,{gain:.9})
+ const source=new AudioBufferSourceNode(ctx,{buffer,playbackRate:2**((m-root)/12)}),env=new GainNode(ctx,{gain:.9*(loudness/95)**2.5})
+ const tone=new BiquadFilterNode(ctx,{type:'lowpass',frequency:Math.min(20000,20000*(loudness/110)**3),Q:0})
  env.gain.setTargetAtTime(0,until,.12)
- source.connect(env).connect(bus)
+ source.connect(tone).connect(env).connect(bus)
  source.start(when,from)
  source.stop(until+1)
- const voice={source,env}
+ const voice={m,source,env}
  voices.push(voice)
  source.onended=()=>voices=voices.filter(x=>x!==voice)
 }
@@ -422,14 +451,14 @@ function schedule(){
  if(cue===null){cue=D.findIndex(d=>d[0]>=v.currentTime-.03);if(cue<0)cue=D.length}
  const now=ctx.currentTime,rate=v.playbackRate
  for(;cue<D.length;cue++){
-  const [t,b,,r]=D[cue],wait=(t-v.currentTime)/rate-(ctx.outputLatency||ctx.baseLatency||0)
+  const [t,b,,r,loud]=D[cue],wait=(t-v.currentTime)/rate-(ctx.outputLatency||ctx.baseLatency||0)
   if(wait>.2||loop&&t>=hi)break
   if(wait<-.1)continue
-  for(const [notes,hand] of [[b?[b].flat():[],1],[r,3]]){
+  for(const [hand,notes] of [b?[b].flat():[],r].entries()){
    if(!notes.length)continue
-   const next=D.find((d,n)=>n>cue&&(hand===1?d[1]:d[3].length))?.[0]??lesson.end
-   const when=now+Math.max(0,wait)
-   for(const m of notes)strike(m,when,when+Math.max(.05,(next-t)/rate-.035))
+   const next=D.find((d,n)=>n>cue&&(hand?d[3].length:d[1]))?.[0]??lesson.end
+   const when=now+Math.max(0,wait),off=Math.max(t,next-.035),ends=pedalAt(off)?.[1]??off
+   for(const [i,m] of notes.entries())strike(m,when,when+Math.max(.05,(ends-t)/rate),loud?.[hand][i])
   }
  }
 }
@@ -527,6 +556,7 @@ function tick(){
  let i=Math.max(0,D.findLastIndex(d=>d[0]<=t+.025))
  if(loop&&t>=lo-.001&&t<lo+.14&&D[i][0]<lo&&D[i+1]?.[0]<=lo+.14)i++
  if(i!==idx)show(i)
+ $('pedal').classList.toggle('down',!!pedalAt(t))
  schedule()
  requestAnimationFrame(tick)
 }
@@ -535,28 +565,38 @@ v.onloadedmetadata=()=>{
  v.onloadedmetadata=null
  $('duration').textContent=fmt(v.duration)
  $('seek').max=v.duration
- reset();tick()
+ reset()
+ const last=saved(place)
+ if(last&&last.lo>=0&&last.hi>=last.lo+gap&&last.hi<=v.duration&&last.time<v.duration){
+  ;({lo,hi,custom}=last)
+  setLoop(last.loop,last.mode)
+  v.currentTime=last.time
+ }
+ tick()
 }
+addEventListener('pagehide',()=>{if(custom)saved(place,{time:v.currentTime,lo,hi,custom,loop,mode})})
 v.src=lesson.src
+if(lesson.tracks)mixer.onchange()
 
 // 480 ticks per quarter at 120 BPM preserves the recorded timing.
 function track(hand){
  const bytes=[0,255,3,2,hand?82:76,72,0,255,81,3,7,161,32]
- let prev=0
+ const start=D[0][0],events=[]
  const attacks=D.filter(d=>hand?d[3].length:d[1])
- attacks.forEach(([t,b,,r],i)=>{
+ attacks.forEach(([t,b,,r,loud],i)=>{
   const end=(attacks[i+1]?.[0]??lesson.release??lesson.end)-.035
-  for(const [time,velocity] of [[t,hand?72:64],[end,0]]){
-   for(const m of hand?r:[b].flat()){
-    const tick=Math.round((time-D[0][0])*960)
-    let delta=tick-prev
-    const data=[delta&127]
-    while(delta>127){delta>>=7;data.unshift(128|(delta&127))}
-    bytes.push(...data,144+hand,m,velocity)
-    prev=tick
-   }
-  }
+  for(const [k,m] of (hand?r:[b].flat()).entries())events.push([t,144+hand,m,loud?.[hand][k]??(hand?72:64)],[end,144+hand,m,0])
  })
+ for(const [down,up] of pedal)if(up>start)events.push([Math.max(start,down),176+hand,64,127],[up,176+hand,64,0])
+ let prev=0
+ for(const [time,...message] of events.sort((a,b)=>a[0]-b[0])){
+  const tick=Math.round((time-start)*960)
+  let delta=tick-prev
+  const data=[delta&127]
+  while(delta>127){delta>>=7;data.unshift(128|(delta&127))}
+  bytes.push(...data,...message)
+  prev=tick
+ }
  bytes.push(0,255,47,0)
  const n=bytes.length
  return [77,84,114,107,n>>>24,n>>>16,n>>>8,n,...bytes]

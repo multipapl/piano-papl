@@ -75,8 +75,8 @@ The server answers only on private local networks and has no password, so use it
    piano-remover/.venv/Scripts/python.exe piano-transcriber/transcribe.py lessons/my-song
    ```
 
-   Both models listen to the isolated piano, and Transkun also listens to the original. A note is kept when at least two of the three passes heard it. Doubtful octaves are compared by loudness. The result is `notes.json` with `notes` and `doubtful`, each a list of `[seconds, midi, velocity, passes]`. It takes about 1.5 minutes per song on an RTX 3090.
-4. **Lesson.** Read [AGENTS.md](AGENTS.md) (in Ukrainian) and turn `notes.json` into `events` and `sections` in `lesson.json`: split the hands, name the chords, mark the sections, then check the whole song musically. Fill in `title`, `artist`, `version` and `description`.
+   Both models listen to the isolated piano, and Transkun also listens to the original. A note is kept when at least two of the three passes heard it. Doubtful octaves are compared by loudness. The result is `notes.json` with `notes` and `doubtful`, each a list of `[seconds, midi, velocity, passes]`, and `pedal`, a list of `[down, up]` times for the sustain pedal, also by a vote of two passes. It takes about 1.5 minutes per song on an RTX 3090.
+4. **Lesson.** Read [AGENTS.md](AGENTS.md) (in Ukrainian) and turn `notes.json` into `events` and `sections` in `lesson.json`: split the hands, name the chords, mark the sections, then check the whole song musically. Copy `pedal` as it is and `velocity` as the loudness of each note. Fill in `title`, `artist`, `version` and `description`.
 5. **Check.** Reload the page. Turn on Transcription and turn off Piano, Vocals and Rest to hear only the written notes. The lesson stays a draft until the user has checked all of it at the piano.
 
 ## Lesson format
@@ -93,29 +93,34 @@ The server answers only on private local networks and has no password, so use it
   "end": 12.5,
   "introEnd": 0,
   "description": "Draft.",
+  "pedal": [[1.3, 5.6], [5.8, 12.5]],
   "sections": [[0, "Verse 1", "The left hand holds an octave."]],
   "events": [
-    [1.2, [36, 48], "C", [60, 64, 67]],
-    [3.4, 0, "C", [64]],
+    [1.2, [36, 48], "C", [60, 64, 67], [[70, 66], [72, 75, 90]]],
+    [3.4, 0, "C", [64], [[], [80]]],
     [5.6, [41, 53], "F", [60, 65, 69]]
   ]
 }
 ```
 
-- `events`: `[seconds, left hand, chord, right hand]`. Times count from the start of the original recording and strictly increase. Notes are MIDI numbers from 21 to 108, and 60 is middle C.
+- `events`: `[seconds, left hand, chord, right hand, loudness]`. Times count from the start of the original recording and strictly increase. Notes are MIDI numbers from 21 to 108, and 60 is middle C.
 - The left hand is one number or a list. `0` for the left hand or `[]` for the right hand keeps the previous notes. The first event needs both hands.
+- `loudness` is optional: `[[left], [right]]`, one number from 1 to 127 for each note in the same order. Take it from `velocity` in `notes.json`. It shapes Transcription and the MIDI file.
 - `sections`: `[index of the first event, name, hint]`. The first section starts at event 0.
+- `pedal`: optional, `[[down, up], ...]` in seconds, in order and without overlaps. Without it the Pedal lamp is hidden and notes stop at the next attack.
 - `end`: when the last chord ends, later than every event. `introEnd`: index of the first event after the intro.
 - `pairs` is optional and adds two loops for comparing two intro phrases: `[[first event index, end in seconds], [first event index, end in seconds]]`.
 - `media`: file name of the original recording in the same folder. `midi`: file name for the MIDI download.
 - `verified`: set to `true` only after the user confirms the whole lesson at the piano.
 
-Note lengths, loudness and pedal are not stored. Reload the page after editing a lesson.
+Note lengths are not stored. Reload the page after editing a lesson.
 
 ## Player
 
 - Bright keys are being played now. Pale keys are the other notes of the same chord.
 - Piano, Vocals and Rest choose what you hear from the recording. Transcription plays the written notes with a piano sound.
+- The Pedal lamp is lit while the sustain pedal is down. Transcription and the MIDI file use the same pedal.
+- The page remembers the audio boxes, hands and speed for all lessons, and the position and loop for each lesson.
 - Space plays and pauses. The left and right arrow keys step through the attacks.
 - Drag A and B to set a loop. Loop chord repeats the current chord. Speed goes from 0.5× to 1×.
 - `MIDI ↓` downloads both hands as a MIDI file.

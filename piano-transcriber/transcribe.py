@@ -4,7 +4,8 @@ transcribe.py lessons/my-song      writes notes.json into the lesson folder
 transcribe.py --test               checks the vote and the octave check without the models
 
 Passes: t = Transkun on the isolated piano, b = ByteDance on the isolated piano, m = Transkun on the original.
-notes.json: notes and doubtful are lists of [seconds, midi, velocity, passes that heard it].
+notes.json: notes and doubtful are lists of [seconds, midi, velocity, passes that heard it],
+pedal is a list of [seconds down, seconds up].
 """
 import argparse, json, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,27 @@ def vote(passes):
         heard = {k: n for k, n in heard.items() if n}
         rows.append([round(float(np.median([n[0] for n in heard.values()])), 3), p, max(n[2] for n in heard.values()), ''.join(heard)])
     return sorted(rows)
+
+def vote_pedal(passes):
+    """passes: {name: [(down, up)]} -> the pedal is down while at least two passes hear it down."""
+    out, n = [], 0
+    for t, step in sorted((t, s) for x in passes.values() for down, up in x for t, s in ((down, 1), (up, -1))):
+        n += step
+        if step == 1 and n == 2:
+            out.append([out.pop()[0] if out and t - out[-1][1] < .03 else round(t, 2), None])
+        elif step == -1 and n == 1:
+            out[-1][1] = round(t, 2)
+    return [p for p in out if p[1] - p[0] >= .05]
+
+def read_pedal(midi):
+    out, down = [], None
+    for c in sorted((c for i in midi.instruments for c in i.control_changes if c.number == 64), key=lambda c: c.time):
+        if c.value >= 64 and down is None:
+            down = float(c.time)
+        elif c.value < 64 and down is not None:
+            out.append((down, float(c.time)))
+            down = None
+    return out
 
 def level(x, t, p, n=16384):
     s = x[int((t + .02) * RATE):][:n]
@@ -54,6 +76,8 @@ def judge(rows, x):
 def test():
     row = vote({'t': [(1.0, 60, 80), (2, 50, 40)], 'b': [(1.03, 60, 70)], 'm': [(1.01, 60, 60), (1.5, 60, 9)]})
     assert [r[1:] for r in row] == [[60, 80, 'tbm'], [60, 9, 'm'], [50, 40, 't']], row
+    pedal = vote_pedal({'t': [(1, 3), (3.2, 5)], 'b': [(1.1, 2), (2.2, 3.05), (3.3, 5), (6.98, 8)], 'm': [(1.2, 3.02), (4.99, 5.01), (6, 7)]})
+    assert pedal == [[1.1, 3.02], [3.3, 5]], pedal  # one pass alone neither lifts nor presses the pedal
     x, rows = np.zeros(RATE * 13), []
     tone = lambda t, p, a: x.__setitem__(slice(t * RATE, t * RATE + RATE // 2), x[t * RATE:t * RATE + RATE // 2]
                                          + a * np.sin(2 * np.pi * 440 * 2 ** ((p - 69) / 12) * np.arange(RATE // 2) / RATE))
@@ -104,12 +128,13 @@ def main():
         with ThreadPoolExecutor() as pool:
             for job in [pool.submit(transkun, 'piano', 't.mid'), pool.submit(transkun, 'mix', 'm.mid'), pool.submit(bytedance)]:
                 job.result()
-        passes = {k: [(float(n.start), n.pitch, n.velocity) for i in pretty_midi.PrettyMIDI(str(tmp / f'{k}.mid')).instruments for n in i.notes]
-                  for k in 'tbm'}
+        midi = {k: pretty_midi.PrettyMIDI(str(tmp / f'{k}.mid')) for k in 'tbm'}
+        passes = {k: [(float(n.start), n.pitch, n.velocity) for i in x.instruments for n in i.notes] for k, x in midi.items()}
+        pedal = vote_pedal({k: read_pedal(x) for k, x in midi.items()})
         notes, doubtful = judge(vote(passes), sf.read(tmp / 'piano.wav')[0].mean(1))
     line = lambda rows: '[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]'
-    (dir / 'notes.json').write_text(f'{{"notes": {line(notes)},\n"doubtful": {line(doubtful)}}}\n', encoding='utf8')
-    print(f'{len(notes)} notes, {len(doubtful)} doubtful ->', dir / 'notes.json')
+    (dir / 'notes.json').write_text(f'{{"notes": {line(notes)},\n"doubtful": {line(doubtful)},\n"pedal": {line(pedal)}}}\n', encoding='utf8')
+    print(f'{len(notes)} notes, {len(doubtful)} doubtful, {len(pedal)} pedal presses ->', dir / 'notes.json')
 
 if __name__ == '__main__':
     main()
