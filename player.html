@@ -18,7 +18,9 @@ h1{font-size:clamp(1.625rem,2.6vw,2.5rem);font-weight:600;letter-spacing:-.045em
 button,select,a{color:inherit;background:#262724;border:1px solid var(--line);border-radius:.4375rem;font:inherit;cursor:pointer;padding:.4375rem .75rem;white-space:nowrap;text-decoration:none}
 button:hover,select:hover,a:hover{border-color:#aaa}
 button:disabled{opacity:.4;cursor:default}
-select{padding-right:.3125rem}
+select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;text-overflow:ellipsis;background:#262724 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23b6b4ac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right .875rem center/.75rem}
+#part{width:11rem}
+#reset{min-width:11rem}
 main{display:grid;grid-template-columns:min(38%,46vh) 1fr;gap:3vw;align-items:center}
 video{width:100%;aspect-ratio:4/3;background:black;border-radius:.4375rem;display:block;cursor:pointer}
 section{min-width:0;container-type:inline-size;align-self:start}
@@ -179,14 +181,14 @@ document.title=$('title').textContent=lesson.title
 $('artist').textContent=[lesson.artist,lesson.version].filter(Boolean).join('　/　')
 $('desc').textContent=lesson.description
 document.body.classList.toggle('audio',lesson.audio)
-// Settings are shared by all lessons. The position and loop belong to one lesson.
+// Every lesson remembers its own settings, position and loop.
 function saved(key,value){
  try{
   if(value===undefined)return JSON.parse(localStorage.getItem(key))
   localStorage.setItem(key,JSON.stringify(value))
  }catch{return null} // storage can be blocked, for example in a private window
 }
-const settings='piano-papl',place=settings+':'+lesson.current
+const place='piano-papl:'+lesson.current,settings=place+':settings'
 const controls=Object.fromEntries([...document.querySelectorAll('input[type=checkbox],#rate')].map(el=>[el.id||el.value,el]))
 for(const [key,value] of Object.entries(saved(settings)??{})){
  const el=controls[key]

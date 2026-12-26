@@ -120,7 +120,7 @@ Note lengths are not stored. Reload the page after editing a lesson.
 - Bright keys are being played now. Pale keys are the other notes of the same chord.
 - Piano, Vocals and Rest choose what you hear from the recording. Transcription plays the written notes with a piano sound.
 - The Pedal lamp is lit while the sustain pedal is down. Transcription and the MIDI file use the same pedal.
-- The page remembers the audio boxes, hands and speed for all lessons, and the position and loop for each lesson.
+- Each lesson remembers its own audio boxes, hands, speed, position and loop in the browser.
 - Space plays and pauses. The left and right arrow keys step through the attacks.
 - Drag A and B to set a loop. Loop chord repeats the current chord. Speed goes from 0.5× to 1×.
 - `MIDI ↓` downloads both hands as a MIDI file.
