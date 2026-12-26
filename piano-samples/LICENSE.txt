@@ -1,0 +1,4 @@
+Piano samples from Salamander Grand Piano v3 by Alexander Holm.
+Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+License: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
+Changes: velocity layer 9 only, shortened, faded out and converted to MP3. File names are MIDI note numbers.

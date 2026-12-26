@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+/piano-remover/models/
+/inbox/
+/lessons/*
+!/lessons/.gitkeep
+/ARTISTS.md
+.env
+.DS_Store
+Thumbs.db
+/piano-transcriber/models/
