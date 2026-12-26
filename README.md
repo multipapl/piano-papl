@@ -57,7 +57,7 @@ piano-remover/.venv/Scripts/python.exe -c "import torch; print(torch.cuda.is_ava
 piano-remover/.venv/Scripts/python.exe piano-transcriber/transcribe.py --test
 ```
 
-The hashes must match the table. The last two commands must print `True` and `ok`. The first separation also downloads a small model list, so it needs internet access.
+The hashes must match the table. The last two commands must print `True` and `ok`. `node --test test.mjs` checks the lesson rules and the MIDI file. The first separation also downloads a small model list, so it needs internet access.
 
 ## Run
 
@@ -68,7 +68,7 @@ The server answers only on private local networks and has no password, so use it
 ## Add a song
 
 1. **Recording.** Create a folder in `lessons`, for example `lessons/my-song`, and put exactly one MP4, MOV, MP3, M4A, WAV or FLAC file in it. Folder names may use letters, digits, spaces, hyphens and underscores. For Safari, use MP4 with H.264 video.
-2. **Separation.** The running server finds the folder within a few seconds, writes six audio versions to `mixes` and creates an empty `lesson.json`. Wait for `Ready for transcription` in the server output. If it fails, fix the cause and restart the server.
+2. **Separation.** The running server finds the folder within a few seconds, writes six audio versions to `mixes` and creates an empty `lesson.json`. Wait for `Ready for transcription` in the server output. If it fails, fix the cause and restart the server. If the server skips a folder, it prints the reason once.
 3. **Notes.** Run
 
    ```powershell
@@ -77,7 +77,7 @@ The server answers only on private local networks and has no password, so use it
 
    Both models listen to the isolated piano, and Transkun also listens to the original. A note is kept when at least two of the three passes heard it. Doubtful octaves are compared by loudness. The result is `notes.json` with `notes` and `doubtful`, each a list of `[seconds, midi, velocity, passes]`, and `pedal`, a list of `[down, up]` times for the sustain pedal, also by a vote of two passes. It takes about 1.5 minutes per song on an RTX 3090.
 4. **Lesson.** Read [AGENTS.md](AGENTS.md) (in Ukrainian) and turn `notes.json` into `events` and `sections` in `lesson.json`: split the hands, name the chords, mark the sections, then check the whole song musically. Copy `pedal` as it is and `velocity` as the loudness of each note. Fill in `title`, `artist`, `version` and `description`.
-5. **Check.** Reload the page. Turn on Transcription and turn off Piano, Vocals and Rest to hear only the written notes. The lesson stays a draft until the user has checked all of it at the piano.
+5. **Check.** Reload the page. If `lesson.json` breaks a rule, the lesson is marked `Broken` in the list with the reason. Turn on Transcription and turn off Piano, Vocals and Rest to hear only the written notes. The lesson stays a draft until the user has checked all of it at the piano.
 
 ## Lesson format
 
@@ -125,7 +125,7 @@ Note lengths are not stored. Reload the page after editing a lesson.
 - Drag A and B to set a loop. Loop chord repeats the current chord. Speed goes from 0.5× to 1×.
 - `MIDI ↓` downloads both hands as a MIDI file.
 
-`node server.mjs my-song --offline` writes `lessons/my-song/my-song-offline.html`, one large file with the recording inside that works without the server.
+`node server.mjs my-song --offline` writes `lessons/my-song/my-song-offline.html`, one large file with the recording inside that works without the server. One file holds about 380 MB of media. If the separated tracks do not fit, only the original recording is included.
 
 ## Files
 
@@ -133,6 +133,7 @@ Note lengths are not stored. Reload the page after editing a lesson.
 |---|---|
 | `server.mjs`, `prepare.mjs` | server, and automatic separation of new recordings |
 | `player.html` | the player |
+| `test.mjs` | tests for the lesson rules and the MIDI file |
 | `piano-samples/` | piano sound for Transcription, already included, by Alexander Holm, [CC BY 3.0](piano-samples/LICENSE.txt) |
 | `piano-remover/cut.py` | audio separation, also usable on its own, see `--help` |
 | `piano-transcriber/transcribe.py` | note detection |

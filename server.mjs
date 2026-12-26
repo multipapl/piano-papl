@@ -1,10 +1,11 @@
-import {watchLessons,validId,folders,types,mixes} from './prepare.mjs'
+import {watchLessons,validId,folders,types,mixes,mixFile,check} from './prepare.mjs'
 import {createServer} from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {existsSync,readFileSync,readdirSync,writeFileSync,createReadStream,statSync} from 'node:fs'
 import {pipeline} from 'node:stream'
 import {extname} from 'node:path'
 import {BlockList} from 'node:net'
+import {constants} from 'node:buffer'
 import assert from 'node:assert/strict'
 
 const id=process.argv[2] || 'my-song'
@@ -12,26 +13,27 @@ assert(validId(id))
 function load(id,mix){
   const dir='lessons/'+id+'/'
   const lesson=JSON.parse(readFileSync(dir+'lesson.json'))
-  const {events,sections}=lesson
-  assert(Array.isArray(events)&&Array.isArray(sections))
-  if(events.length)assert(events[0][1] && events[0][3].length && sections[0][0]===0)
-  events.forEach(([t,b,,r],i)=>{
-    assert(t>(events[i-1]?.[0]??-1) && t<lesson.end)
-    assert([...r,...(b?[b].flat():[])].every(n=>Number.isInteger(n)&&n>=21&&n<=108))
-  })
-  assert(/^[^\\/:]+$/.test(lesson.media))
-  const ext=extname(lesson.media).toLowerCase()
-  const suffix=types[ext]?.startsWith('video')?ext:'.m4a'
-  const hasMixes=mixes.every(key=>existsSync(dir+'mixes/'+key+suffix))
-  if(mix)assert(hasMixes&&mixes.includes(mix))
-  const media=dir+(mix?'mixes/'+mix+suffix:lesson.media)
+  check(lesson)
+  assert(/^[^\\/:]+$/.test(lesson.media),'media must be a file name in the lesson folder')
+  const hasMixes=mixes.every(key=>mixFile(dir,key))
+  if(mix)assert(hasMixes&&mixes.includes(mix),'No such mix: '+mix)
+  const media=dir+(mix?'mixes/'+mixFile(dir,mix):lesson.media)
   const mime=types[extname(media).toLowerCase()]
-  assert(mime)
+  assert(mime,'Unsupported media format: '+media)
   const size=statSync(media).size
   return {lesson,mime,size,media,hasMixes}
 }
+// The offline page is one string, and its length has a hard limit. 8 MB are left for the piano sound and the page.
+const fits=(id,keys)=>keys.reduce((sum,key)=>sum+load(id,key).size,0)*4/3<constants.MAX_STRING_LENGTH-2**23
 function page(current,library){
-  const {lesson,mime,hasMixes}=load(current)
+  let {lesson,mime,hasMixes}=load(current)
+  if(!library){
+    assert(fits(current,['']),'The recording is too large for an offline file')
+    if(hasMixes&&!fits(current,['',...mixes])){
+      hasMixes=false
+      console.warn('The separated tracks do not fit into one file. The offline version has only the original recording.')
+    }
+  }
   const source=key=>{
     if(library)return '/recording/'+encodeURIComponent(current)+(key?'/'+key:'')
     const file=load(current,key)
@@ -53,7 +55,10 @@ function catalog(){
     try{
       const {artist,title,version,verified,events}=load(key).lesson
       items.push({key,artist,title,version,verified,pending:!events.length})
-    }catch(error){console.warn(key,error.message)}
+    }catch(error){
+      console.warn(key,error.message)
+      items.push({key,title:key,error:error.message})
+    }
   }
   return items
 }
@@ -77,8 +82,10 @@ createServer((req,res)=>{
     if(req.url==='/'||route?.[1]==='lesson'){
       const library=catalog()
       if(!library.length)return res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('No lessons yet. Put a recording into its own folder in lessons, see README.md.')
-      if(!route&&!library.some(item=>item.key===current))current=library[0].key
-      if(!library.some(item=>item.key===current))return fail(404)
+      if(!route&&!library.some(item=>item.key===current&&!item.error))current=(library.find(item=>!item.error)??library[0]).key
+      const item=library.find(item=>item.key===current)
+      if(!item)return fail(404)
+      if(item.error)return res.writeHead(500,{'Content-Type':'text/plain; charset=utf-8'}).end('Lesson '+current+' is broken. '+item.error)
       const html=page(current,library)
       return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html)
     }

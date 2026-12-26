@@ -118,7 +118,7 @@ header{flex-wrap:wrap}
 <label title="Keep the singing and spoken voice."><input type="checkbox" value="voice" checked>Vocals</label>
 <label title="Keep the audience, ambience and other instruments."><input type="checkbox" value="rest" checked>Rest</label>
 <label title="Play the written notes of both hands with a piano sound. Turn off Piano, Vocals and Rest to hear them alone."><input type="checkbox" id="synth">Transcription</label>
-</div><select class="push" id="part" title="Jump to a section and loop it from the start." aria-label="Section"></select><a id="midi" title="Download the main arrangement as a two-track MIDI file.">MIDI ↓</a></header>
+</div><select class="push" id="part" title="Jump to a section and loop it from the start." aria-label="Section"></select><a id="midi" title="Download both hands as a two-track MIDI file.">MIDI ↓</a></header>
 <div id="workspace">
 <aside id="library" hidden aria-label="Library"><small>My lessons</small></aside>
 <main>
@@ -131,7 +131,7 @@ header{flex-wrap:wrap}
 <div class="hand right"><label title="Show or hide right-hand highlights."><input id="right" aria-description="Show or hide right-hand highlights." type="checkbox" checked>Right hand</label><span id="rh"></span></div>
 </div>
 <p lang="uk" id="tip"></p>
-<div class="row tools"><div id="pairs" class="row"><button id="one">↻ Intro I</button><button id="two">↻ Intro II</button><span id="options" class="row" style="flex-wrap:wrap"></span></div></div>
+<div class="row tools"><div id="pairs" class="row"><button id="one">↻ Intro I</button><button id="two">↻ Intro II</button></div></div>
 </section>
 </main></div>
 <div class="row progress"><span id="clock"></span><div id="timeline">
@@ -156,11 +156,11 @@ header{flex-wrap:wrap}
 <div id="board"><div id="keys" role="img"></div></div>
 
 <details><summary title="Show or hide lesson notes and playback instructions.">Lesson notes and controls</summary><p lang="uk" id="desc"></p>
-Press Space to play or pause. The row above the keyboard shows the chords. Use the arrow keys to step through each attack. Bright keys are the notes of the current attack. Pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop. Use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click Set start, then pause on the first step to leave out and click Set end. Orange means the loop is on. Gray keeps the selection without repeating it. The two intro loops let you compare the opening hits. The Alt. notes option shows a different set of right-hand notes at the marked time. Hand controls only change the highlights. The MIDI file uses the main version with the written left-hand notes. Check Piano, Vocals and Rest for the original recording. Clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</details>
+Press Space to play or pause. The row above the keyboard shows the chords. Use the arrow keys to step through each attack. Bright keys are the notes of the current attack. Pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop. Use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click Set start, then pause on the first step to leave out and click Set end. Orange means the loop is on. Gray keeps the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. Check Piano, Vocals and Rest for the original recording. Clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</details>
 <p id="error" role="alert"></p>
 <script>
 const lesson=LESSON_DATA
-const {events:D,sections:S,alternatives={}}=lesson
+const {events:D,sections:S}=lesson
 const $=id=>document.getElementById(id),v=$('v')
 const keyNames='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '),note=m=>keyNames[m%12]+(Math.floor(m/12)-1)
 const fmt=t=>{const n=Math.round(t*100);return Math.floor(n/6000)+':'+(n%6000/100).toFixed(2).padStart(5,'0')}
@@ -171,7 +171,7 @@ if(lesson.library){
   link.href='/lesson/'+encodeURIComponent(item.key)
   if(item.key===lesson.current)link.setAttribute('aria-current','page')
   artist.textContent=[item.artist,item.version].filter(Boolean).join(' · ')
-  status.textContent=item.pending?'Pending':item.verified===true?'Verified at the piano':'Draft'
+  status.textContent=item.error?'Broken: '+item.error:item.pending?'Pending':item.verified===true?'Verified at the piano':'Draft'
   status.classList.toggle('confirmed',item.verified===true)
   link.append(item.title,artist,status)
   $('library').append(link)
@@ -253,7 +253,6 @@ console.assert(keys.size===88&&white===52)
 S.forEach(([,name],i)=>$('part').add(new Option(name,i)))
 $('pedal').hidden=!lesson.pedal?.length
 let sec=-1,idx=-1,lo,hi,first,loop=true,groups=[],active=-1
-const variants=new Set()
 let mode='custom',custom
 function fullRange(j){
  if(S[j][0]<lesson.introEnd)return [0,(D[lesson.introEnd]?.[0]??lesson.end)-.07,'intro']
@@ -269,23 +268,6 @@ function section(j){
  $('reset').title='Play and repeat the full '+name+'. Click again to restore your A–B loop.'
  $('list').replaceChildren()
  $('pairs').hidden=!(lesson.pairs&&j<2)
- $('options').replaceChildren()
- for(const t of Object.keys(alternatives).map(Number)){
-  if(t<first||t>=(S[j+1]?.[0]??D.length))continue
-  const label=document.createElement('label'),input=document.createElement('input')
-  input.type='checkbox'
-  input.checked=variants.has(t)
-  input.onchange=()=>{
-   if(input.checked)variants.add(t);else variants.delete(t)
-   section(sec)
-   show(idx)
-  }
-  const main=D[t][3].map(note).join(' '),alt=alternatives[t][1].map(note).join(' ')
-  label.title='Right hand at '+fmt(D[t][0])+': '+(input.checked?'restore '+main:'try '+alt+' instead of '+main)+'. Display only. Audio and MIDI stay the same.'
-  input.setAttribute('aria-description',label.title)
-  label.append(input,'Alt. notes '+fmt(D[t][0]))
-  $('options').append(label)
- }
  active=-1
  groups=[]
  const end=S[j+1]?.[0]??D.length
@@ -295,8 +277,8 @@ function section(j){
   groups.push({start:i,name})
   const btn=document.createElement('button'),time=document.createElement('time')
   time.textContent=fmt(D[i][0])
-  btn.append(time,position(i)[0].replace(/↑$/,''))
-  btn.title='Pause at the start of '+position(i)[0]+'.'
+  btn.append(time,name)
+  btn.title='Pause at the start of '+D[i][2]+'.'
   btn.onclick=()=>jump(i)
   $('list').append(btn)
  }
@@ -311,11 +293,7 @@ function inChord(name){
 }
 console.assert([58,62,65].every(inChord('B♭'))&&!inChord('B♭')(60)&&inChord('F/E♭')(51)&&!inChord('F/E♭')(56)&&inChord('A♭sus4/F')(61)&&inChord('Xyz')(60))
 const leftHand=i=>[D.slice(0,i+1).findLast(d=>d[1])[1]].flat()
-function rightHand(i){
- const notes=position(i)[1]
- return notes.length?notes:position(D.slice(0,i).findLastIndex(d=>d[3].length))[1]
-}
-function position(i){return variants.has(i)?alternatives[i]:D[i].slice(2)}
+const rightHand=i=>D.slice(0,i+1).findLast(d=>d[3].length)[3]
 function highlight(index){
  const row=$('list'),btn=row.children[index]
  row.querySelector('.on')?.classList.remove('on')
@@ -337,11 +315,11 @@ function show(i){
   }
  }
  const left=leftHand(i),right=rightHand(i)
- const steps=D.slice(from,end).map((_,n)=>from+n),belongs=inChord(position(from)[0].replace(/↑$/,''))
+ const steps=D.slice(from,end).map((_,n)=>from+n),belongs=inChord(groups[k].name)
  const holdLeft=steps.flatMap(leftHand).filter(belongs),holdRight=steps.flatMap(rightHand).filter(belongs)
- $('chord').textContent=position(from)[0].replace(/↑$/,'')
+ $('chord').textContent=groups[k].name
  $('chord').classList.toggle('long',$('chord').textContent.length>5)
- $('next').textContent=end<D.length?position(end)[0].replace(/↑$/,''):'—'
+ $('next').textContent=end<D.length?D[end][2].replace(/↑$/,''):'—'
  $('lh').textContent=left.map(note).join(' ')
  $('rh').textContent=right.map(note).join(' ')
  $('rh').classList.toggle('dense',right.length>=5)
@@ -586,7 +564,8 @@ function track(hand){
  const start=D[0][0],events=[]
  const attacks=D.filter(d=>hand?d[3].length:d[1])
  attacks.forEach(([t,b,,r,loud],i)=>{
-  const end=(attacks[i+1]?.[0]??lesson.release??lesson.end)-.035
+  // Attacks can be closer than the gap. A note must never end before it starts.
+  const next=attacks[i+1]?.[0]??lesson.end,end=Math.max(next-.035,Math.min(next,t+.05))
   for(const [k,m] of (hand?r:[b].flat()).entries())events.push([t,144+hand,m,loud?.[hand][k]??(hand?72:64)],[end,144+hand,m,0])
  })
  for(const [down,up] of pedal)if(up>start)events.push([Math.max(start,down),176+hand,64,127],[up,176+hand,64,0])
