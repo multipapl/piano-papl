@@ -17,13 +17,14 @@ RATE, SAME = 44100, .08  # attacks of one key closer than SAME seconds are one a
 
 def vote(passes):
     """passes: {name: [(seconds, midi, velocity)]} -> one row per attack with the passes that heard it."""
-    rows = []
-    for t, p, _ in sorted(n for x in passes.values() for n in x):
-        if any(r[1] == p and abs(r[0] - t) < SAME for r in rows[-60:]):
+    rows, used = [], set()  # one attack of one pass confirms only one row
+    for t, p, v, name in sorted((*n, k) for k, x in passes.items() for n in x):
+        if (name, (t, p, v)) in used or any(r[1] == p and abs(r[0] - t) < SAME for r in rows[-60:]):
             continue
-        heard = {k: min((n for n in x if n[1] == p and abs(n[0] - t) < SAME), key=lambda n: abs(n[0] - t), default=None)
+        heard = {k: min((n for n in x if n[1] == p and abs(n[0] - t) < SAME and (k, n) not in used), key=lambda n: abs(n[0] - t), default=None)
                  for k, x in passes.items()}
         heard = {k: n for k, n in heard.items() if n}
+        used.update(heard.items())
         rows.append([round(float(np.median([n[0] for n in heard.values()])), 3), p, max(n[2] for n in heard.values()), ''.join(heard)])
     return sorted(rows)
 
@@ -76,6 +77,8 @@ def judge(rows, x):
 def test():
     row = vote({'t': [(1.0, 60, 80), (2, 50, 40)], 'b': [(1.03, 60, 70)], 'm': [(1.01, 60, 60), (1.5, 60, 9)]})
     assert [r[1:] for r in row] == [[60, 80, 'tbm'], [60, 9, 'm'], [50, 40, 't']], row
+    row = vote({'t': [(1.0, 60, 80)], 'b': [(1.07, 60, 70)], 'm': [(1.14, 60, 60)]})
+    assert [r[3] for r in row] == ['tb', 'm'], row  # b must not confirm two notes
     pedal = vote_pedal({'t': [(1, 3), (3.2, 5)], 'b': [(1.1, 2), (2.2, 3.05), (3.3, 5), (6.98, 8)], 'm': [(1.2, 3.02), (4.99, 5.01), (6, 7)]})
     assert pedal == [[1.1, 3.02], [3.3, 5]], pedal  # one pass alone neither lifts nor presses the pedal
     x, rows = np.zeros(RATE * 13), []

@@ -62,15 +62,17 @@ function catalog(){
   }
   return items
 }
-const allowed=new BlockList()
-for(const net of Object.values(networkInterfaces()).flat()){
-  if(net.family!=='IPv4'||!net.cidr||! /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address))continue
-  allowed.addSubnet(net.address,Number(net.cidr.split('/')[1]),'ipv4')
-  console.log('http://'+net.address+':8787/')
+// Read on every request, because the computer can join another network while the server runs.
+const networks=()=>Object.values(networkInterfaces()).flat().filter(net=>net.family==='IPv4'&&net.cidr&&/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address))
+function allowed(address){
+  const list=new BlockList()
+  for(const net of networks())list.addSubnet(net.address,Number(net.cidr.split('/')[1]),'ipv4')
+  return list.check(address)
 }
+for(const net of networks())console.log('http://'+net.address+':8787/')
 createServer((req,res)=>{
   const fail=status=>res.writeHead(status).end()
-  if(!allowed.check(req.socket.remoteAddress)||!['GET','HEAD'].includes(req.method))return fail(403)
+  if(!allowed(req.socket.remoteAddress)||!['GET','HEAD'].includes(req.method))return fail(403)
   res.setHeader('Cache-Control','no-store')
   const route=/^\/(lesson|recording)\/([^/]+)(?:\/([a-z-]+))?$/.exec(req.url)
   if(!route && !['/','/recording'].includes(req.url))return fail(404)

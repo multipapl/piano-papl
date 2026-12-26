@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piano</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
  color-scheme:dark;
@@ -72,7 +69,7 @@ header,nav,.row{display:flex;align-items:center;gap:.5rem}
 :focus-visible{outline:1.5px solid var(--ink);outline-offset:2px}
 
 /* Flat, crisp base buttons */
-button,a.btn,.combo-btn{
+button,a.btn{
  display:inline-flex;
  align-items:center;
  justify-content:center;
@@ -90,11 +87,11 @@ button,a.btn,.combo-btn{
  text-decoration:none;
  transition:background .12s ease,border-color .12s ease,color .12s ease;
 }
-button:hover:not(:disabled),a.btn:hover,.combo-btn:hover{
+button:hover:not(:disabled),a.btn:hover{
  background:var(--surface-2);
  border-color:#575751;
 }
-button:active:not(:disabled),a.btn:active,.combo-btn:active{
+button:active:not(:disabled),a.btn:active{
  background:var(--surface-3);
 }
 button:disabled{
@@ -196,95 +193,23 @@ h1{
 }
 #mix:has(label:not(.synth-toggle)[hidden]) label.synth-toggle{border-left:none;margin-left:0}
 
-/* Bespoke Flat Dropdown */
-.select-wrap{position:relative;display:inline-flex}
-.select-wrap:has(> select[hidden]){display:none!important}
-.select-wrap > select{
- position:absolute;
- opacity:0;
- width:0;
- height:0;
- pointer-events:none;
-}
-.combo-btn{
- justify-content:space-between;
- gap:.65rem;
- padding:0 .65rem 0 .78rem;
-}
-.combo-btn .combo-label{
- overflow:hidden;
- text-overflow:ellipsis;
-}
-.combo-btn .chevron{
- width:11px;
- height:11px;
- color:var(--ink-2);
- transition:transform .14s ease,color .12s ease;
-}
-.select-wrap.open .combo-btn{
- border-color:var(--ink-2);
- background:var(--surface-2);
-}
-.select-wrap.open .combo-btn .chevron{
- transform:rotate(180deg);
+/* Native dropdowns with a flat closed state */
+select{
+ appearance:none;
+ -webkit-appearance:none;
+ height:2.15rem;
+ padding:0 1.9rem 0 .78rem;
  color:var(--ink);
-}
-.combo-menu{
- position:absolute;
- top:calc(100% + 4px);
- left:0;
- min-width:100%;
- max-height:17rem;
- overflow-y:auto;
- padding:3px;
- background:#171716;
+ background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%239e9a91' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5'/%3E%3C/svg%3E") no-repeat right .65rem center/11px;
  border:1px solid var(--line-strong);
- border-radius:var(--r-md);
- box-shadow:0 12px 28px rgba(0,0,0,.55);
- z-index:40;
- display:none;
- flex-direction:column;
- gap:1px;
-}
-.select-wrap.open .combo-menu{display:flex}
-.select-wrap.up .combo-menu{top:auto;bottom:calc(100% + 4px)}
-.select-wrap.align-right .combo-menu{left:auto;right:0}
-.combo-opt{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:.75rem;
- width:100%;
- height:auto;
- padding:.48rem .65rem;
- background:transparent;
- border:none;
  border-radius:var(--r-sm);
- color:var(--ink-2);
- font:400 .8rem/1.25 var(--font-sans);
- text-align:left;
+ font:500 .8rem/1 var(--font-sans);
+ text-overflow:ellipsis;
+ cursor:pointer;
 }
-.combo-opt:hover,.combo-opt:focus-visible{
- background:var(--surface-2);
- color:var(--ink);
-}
-.combo-opt[aria-selected=true]{
- background:var(--surface-3);
- color:var(--ink);
- font-weight:500;
-}
-.combo-opt[aria-selected=true]::after{
- content:"";
- width:10px;
- height:10px;
- flex:none;
- background:currentColor;
- -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3 4.7 9 10 3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
- mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3 4.7 9 10 3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-}
-#part-wrap .combo-btn{min-width:10.5rem;max-width:14rem}
-#rate-wrap .combo-btn{min-width:4.5rem;font-family:var(--font-mono);font-size:.78rem}
-#rate-wrap .combo-opt{font-family:var(--font-mono);font-size:.78rem}
+select:hover{background-color:var(--surface-2);border-color:#575751}
+#part{min-width:10.5rem;max-width:14rem}
+#rate{min-width:4.5rem;font-family:var(--font-mono);font-size:.78rem}
 
 #midi{
  color:var(--ink-2);
@@ -387,7 +312,6 @@ video{
  background:#050505;
  display:block;
  cursor:pointer;
- object-fit:cover;
 }
 .audio main{display:block}
 .audio .video-frame{display:none}
@@ -1095,7 +1019,6 @@ kbd{
  main{display:block}
  .video-frame{max-height:28vh;margin-bottom:.9rem}
  video{max-height:28vh}
- #part-wrap .combo-menu{left:0;right:auto}
  #board{overflow-x:auto;-webkit-overflow-scrolling:touch;min-height:8.5rem;max-height:10.5rem}
  #keys{flex:0 0 54rem;min-width:54rem}
  i,.black{font-size:.6rem}
@@ -1109,8 +1032,7 @@ kbd{
  .header-controls{gap:.45rem}
  #mix{width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto}
  #mix label{flex:1 1 auto;justify-content:center;padding:0 .45rem;gap:.32rem;font-size:.74rem}
- #part-wrap{flex:1 1 auto;min-width:0}
- #part-wrap .combo-btn{width:100%;min-width:0;max-width:none}
+ #part{flex:1 1 auto;min-width:0;max-width:none}
  #library{gap:.35rem;padding-bottom:.65rem;margin-bottom:.75rem}
  #library small{padding-right:.6rem;font-size:.6rem}
  #library a{min-width:9.5rem;padding:.4rem .55rem}
@@ -1138,9 +1060,7 @@ kbd{
    <label title="Keep the audience, ambience and other instruments."><input type="checkbox" value="rest" checked>Rest</label>
    <label class="synth-toggle" title="Play the written notes of both hands with a piano sound. Turn off Piano, Vocals and Rest to hear them alone."><input type="checkbox" id="synth">Transcription</label>
   </div>
-  <div class="select-wrap align-right" id="part-wrap">
-   <select id="part" title="Jump to a section and loop it from the start." aria-label="Section"></select>
-  </div>
+  <select id="part" title="Jump to a section and loop it from the start." aria-label="Section"><option id="current" hidden></option></select>
   <a id="midi" class="btn" title="Download both hands as a two-track MIDI file.">
    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8m0 0L4.75 7.25M8 10.5l3.25-3.25M3 13.25h10"/></svg>
    MIDI
@@ -1207,14 +1127,12 @@ kbd{
    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.2A5 5 0 1 1 4.5 11.4M3 3.5v3.8h3.8"/></svg>
   </button>
  </div>
- <div class="select-wrap" id="rate-wrap">
-  <select id="rate" title="Change playback speed without changing pitch." aria-label="Speed">
-   <option value=".5">0.5×</option>
-   <option value=".7">0.7×</option>
-   <option value=".85">0.85×</option>
-   <option value="1" selected>1×</option>
-  </select>
- </div>
+ <select id="rate" title="Change playback speed without changing pitch." aria-label="Speed">
+  <option value=".5">0.5×</option>
+  <option value=".7">0.7×</option>
+  <option value=".85">0.85×</option>
+  <option value="1" selected>1×</option>
+ </select>
  <span id="pedal" title="Lit while the sustain pedal is down in the recording." hidden>Pedal</span>
  <div class="loop-group">
   <button id="loop" title="Turn repetition on or off without losing the selection." aria-pressed="true">
@@ -1289,97 +1207,6 @@ function renderNotes(el,midiNotes){
  }
 }
 
-// Accessible flat custom dropdown synced with the underlying <select>
-const combos=[]
-function enhanceSelect(select){
- const wrap=select.parentElement
- const btn=document.createElement('button')
- btn.type='button'
- btn.className='combo-btn'
- btn.setAttribute('aria-haspopup','listbox')
- btn.setAttribute('aria-expanded','false')
- if(select.title)btn.title=select.title
- if(select.getAttribute('aria-label'))btn.setAttribute('aria-label',select.getAttribute('aria-label'))
- const label=document.createElement('span')
- label.className='combo-label'
- btn.append(label)
- btn.insertAdjacentHTML('beforeend','<svg class="chevron" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.75 6 6.25l4.5-4.5"/></svg>')
- const menu=document.createElement('div')
- menu.className='combo-menu'
- menu.setAttribute('role','listbox')
- wrap.append(btn,menu)
-
- function close(restoreFocus){
-  if(!wrap.classList.contains('open'))return
-  wrap.classList.remove('open','up')
-  btn.setAttribute('aria-expanded','false')
-  if(restoreFocus)btn.focus()
- }
- function open(){
-  for(const c of combos)if(c.wrap!==wrap)c.close()
-  const rect=btn.getBoundingClientRect()
-  const spaceBelow=window.innerHeight-rect.bottom
-  const spaceAbove=rect.top
-  wrap.classList.toggle('up',spaceBelow<220&&spaceAbove>spaceBelow)
-  wrap.classList.add('open')
-  btn.setAttribute('aria-expanded','true')
-  const cur=menu.querySelector('[aria-selected=true]')
-  if(cur)cur.scrollIntoView({block:'nearest'})
- }
- function sync(){
-  const sel=select.options[select.selectedIndex]
-  label.textContent=sel?sel.textContent:''
-  menu.replaceChildren()
-  for(const opt of select.options){
-   const item=document.createElement('button')
-   item.type='button'
-   item.className='combo-opt'
-   item.setAttribute('role','option')
-   item.setAttribute('aria-selected',opt.selected?'true':'false')
-   item.textContent=opt.textContent
-   item.onclick=()=>{
-    const changed=select.value!==opt.value
-    select.value=opt.value
-    sync()
-    close()
-    btn.blur()
-    if(changed)select.dispatchEvent(new Event('change',{bubbles:true}))
-   }
-   menu.append(item)
-  }
- }
- btn.onclick=e=>{
-  e.stopPropagation()
-  if(wrap.classList.contains('open'))close();else open()
- }
- btn.onkeydown=e=>{
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-   e.preventDefault()
-   if(!wrap.classList.contains('open'))open()
-   const opts=[...menu.children]
-   const i=opts.findIndex(o=>o.getAttribute('aria-selected')==='true')
-   const next=opts[Math.max(0,Math.min(opts.length-1,i+(e.key==='ArrowDown'?1:-1)))]
-   if(next)next.focus()
-  }else if(e.key==='Escape')close(true)
- }
- menu.onkeydown=e=>{
-  const opts=[...menu.children],i=opts.indexOf(document.activeElement)
-  if(e.key==='ArrowDown'){e.preventDefault();opts[(i+1)%opts.length]?.focus()}
-  else if(e.key==='ArrowUp'){e.preventDefault();opts[(i-1+opts.length)%opts.length]?.focus()}
-  else if(e.key==='Escape'){e.preventDefault();close(true)}
-  else if(e.key==='Tab')close()
- }
- select.addEventListener('change',sync)
- const api={wrap,sync,close}
- combos.push(api)
- sync()
- return api
-}
-document.addEventListener('click',e=>{for(const c of combos)if(!c.wrap.contains(e.target))c.close()})
-
-const partCombo=enhanceSelect($('part'))
-const rateCombo=enhanceSelect($('rate'))
-
 if(lesson.library){
  $('library').hidden=false
  for(const item of lesson.library){
@@ -1412,7 +1239,6 @@ for(const [key,value] of Object.entries(saved(settings)??{})){
  if(el===$('rate')){if([...el.options].some(o=>o.value===value))el.value=value}
  else if(el)el.checked=value===true
 }
-rateCombo.sync()
 document.addEventListener('change',()=>saved(settings,Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,el===$('rate')?el.value:el.checked]))))
 let switching=null,sourceKey=''
 const mixer=$('mix')
@@ -1451,7 +1277,8 @@ v.onerror=()=>{
 if(!D.length){
  for(const el of document.querySelectorAll('#part,#midi,.head,.tools,.progress,nav,#list,#board,details'))el.hidden=true
  $('tip').textContent=lesson.description
- v.style.display="block"
+ // Audio lessons hide the video frame, but its controls are the only player here.
+ if(lesson.audio){v.parentElement.style.display='block';v.style.cssText='aspect-ratio:auto;height:3.5rem'}
  v.controls=true
  v.src=lesson.src
  if(lesson.tracks)mixer.onchange()
@@ -1469,7 +1296,6 @@ for(let m=21;m<=108;m++){
 }
 console.assert(keys.size===88&&white===52)
 S.forEach(([,name],i)=>$('part').add(new Option(name,i)))
-partCombo.sync()
 $('pedal').hidden=!lesson.pedal?.length
 let sec=-1,idx=-1,lo,hi,first,loop=true,groups=[],active=-1
 let mode='custom',custom
@@ -1479,8 +1305,9 @@ function fullRange(j){
 }
 function section(j){
  sec=j
- $('part').value=j
- partCombo.sync()
+ // The hidden option shows the current section, so choosing that section again is still a change.
+ $('current').value=j
+ $('current').text=S[j][1]
  $('tip').textContent=S[j][2]
  first=S[j][0]
  const name=fullRange(j)[2]
@@ -1707,7 +1534,7 @@ $('prev').onclick=()=>jump(idx-1)
 $('nextBtn').onclick=()=>jump(idx+1)
 $('again').onclick=()=>{v.currentTime=lo;start()}
 $('rate').onchange=()=>v.playbackRate=+$('rate').value
-$('part').onchange=reset
+$('part').onchange=()=>{reset();$('part').selectedIndex=0}
 $('reset').onclick=()=>toggleScope('full',...fullRange(sec))
 $('loop').onclick=()=>{setLoop(!loop);if(loop&&(v.currentTime<lo||v.currentTime>=hi))v.currentTime=lo}
 $('a').onclick=()=>{
@@ -1738,8 +1565,13 @@ for(const [j,[i,end]] of (lesson.pairs??[]).entries()){
  btn.onclick=()=>{segment(i,end);start()}
 }
 document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button,input[type=checkbox]'))e.target.closest('button,input[type=checkbox]').blur()})
+// A dropdown used with the mouse gives the keyboard back to the player.
+let mouse=false
+addEventListener('pointerdown',()=>mouse=true,true)
+addEventListener('keydown',()=>mouse=false,true)
+document.addEventListener('change',e=>{if(mouse&&e.target.matches('select'))e.target.blur()})
 document.onkeydown=e=>{
- if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input,button,summary'))return
+ if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input:not(#seek),button,summary'))return
  if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){
   e.preventDefault()
   if(e.code==='Space')toggle();else jump(idx+(e.code==='ArrowRight'?1:-1))
