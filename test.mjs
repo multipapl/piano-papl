@@ -15,6 +15,7 @@ test('lesson rules',()=>{
  check({events:[],sections:[]})
  check({...lesson(),pedal:[[.5,1],[1,2.5]]})
  check({...lesson(),countIn:[-.5,.5]})
+ check({...lesson(),map:{tip:'',chords:[[0,'C',[36],[60,64]],[2,'F',[41],[65]]]}})
  check({...lesson(),pairs:[[0,1.5],[2,2.5]]})
  const broken=[
   [l=>l.events[1][0]=.5,/Event 1 at 0.5 s: times/],
@@ -35,6 +36,9 @@ test('lesson rules',()=>{
   [l=>{l.pairs=[[0,1.5],[2,2.5]];l.sections.pop()},/pairs must/],
   [l=>l.sections[1][0]=3,/Section 1 starts at event 3/],
   [l=>l.sections[1][0]=0,/Section 1 starts at event 0/],
+  [l=>l.map={tip:'',chords:[[1,'C',[36],[60]]]},/map needs/],
+  [l=>l.map={tip:'',chords:[[0,'C',[36],[60]],[3,'F',[41],[65]]]},/Map chord 1 at event 3/],
+  [l=>l.map={tip:'',chords:[[0,'C',[36],[]]]},/Map chord 0/],
  ]
  for(const [spoil,message] of broken){
   const l=lesson()
@@ -74,6 +78,30 @@ test('only private networks of this computer get an answer',()=>{
 test('parts of a file for seeking',()=>{
  for(const [range,part] of [[undefined,[0,99]],['bytes=0-',[0,99]],['bytes=10-19',[10,19]],['bytes=90-500',[90,99]],['bytes=-5',[95,99]],['bytes=-500',[0,99]],['bytes=100-',null],['bytes=9-3',null],['bytes=-',null],['nonsense',null]])
   assert.deepEqual(byteRange(range,100),part,range)
+})
+
+test('Transcription: a hand that is off stays silent',()=>{
+ const html=readFileSync(new URL('player.html',import.meta.url),'utf8')
+ const code=html.slice(html.indexOf('function schedule()'),html.indexOf('// Play through:'))
+ const played=(left,right)=>{
+  const notes=[],on={left:{checked:left},right:{checked:right}}
+  new Function('D','lesson','$','strike',`let cue=0,loop=false,hi=0
+   const heard=()=>true,piano=[],v={currentTime:1,playbackRate:1},ctx={currentTime:0,baseLatency:0},pedalAt=()=>null
+   ${code};schedule()`)(lesson().events,lesson(),id=>on[id],(m,when,until,loudness,hand)=>notes.push([m,hand]))
+  return notes
+ }
+ assert.deepEqual(played(true,true),[[36,0],[48,0],[60,1],[60,1],[64,1]])
+ assert.deepEqual(played(true,false),[[36,0],[48,0]])
+ assert.deepEqual(played(false,true),[[60,1],[60,1],[64,1]])
+ assert.deepEqual(played(false,false),[])
+})
+
+test('Chord map: only notes outside the plain chord are added',()=>{
+ const html=readFileSync(new URL('player.html',import.meta.url),'utf8')
+ const code=html.slice(html.indexOf('function addedNotes'),html.indexOf('const leftHand='))
+ const added=new Function(code+';return addedNotes')()
+ // C with F and D on top, an octave E and a passing B in the left hand. 0 keeps the left hand.
+ assert.deepEqual(added([0,'C',[36,43],[60,64,67]],[[1,[36],'C',[60,65]],[2,0,'C',[62,76]],[3,47,'C',[]]]),[[47],[65,62]])
 })
 
 const python='piano-remover/.venv/Scripts/python.exe'

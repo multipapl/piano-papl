@@ -119,6 +119,7 @@ The page has the video, Mute and Solo for each channel, an A and B loop and one 
 - `end`: when the last chord ends, later than every event. `introEnd`: index of the first event after the intro.
 - `countIn`: optional, seconds of the clicks before the first event, usually one bar: `[0.2, 0.45, 0.7, 0.95]`. Take the beat from the first bars of this recording. Times may be negative when the piano enters at once, then the recording waits for the clicks. Without it the Play through button is hidden.
 - `pairs` is optional and adds two loops for comparing two intro phrases: `[[first event index, end in seconds], [first event index, end in seconds]]`. It needs at least two sections.
+- `map`: optional, the plain harmony for Chord map: `{"tip": "...", "chords": [[index of the first event, name, [left], [right]], ...]}`. The first chord starts at event 0 and each one lasts until the next. Write it by hand after reading the whole song, see AGENTS.md. Without it the Chord map switch is hidden.
 - `media`: file name of the original recording in the same folder. `midi`: file name for the MIDI download.
 - `verified`: set to `true` only after the user confirms the whole lesson at the piano.
 
@@ -127,6 +128,8 @@ Note lengths are not stored. Reload the page after editing a lesson.
 ## Player
 
 - Bright keys are being played now. Pale keys are the other notes of the same chord.
+- Left hand and Right hand show a hand and play it in Transcription. Turned off, the hand is hidden and silent. The recording and the MIDI file keep both hands.
+- Chord map shows one plain position for each chord and holds it until the chord changes. Yellow keys are the notes the player adds on top, bright while they sound. It changes only what is shown, not Transcription or the MIDI file.
 - Piano, Vocals and Rest are the channels of the recording. Transcription plays the written notes with a piano sound and has its own volume.
 - M mutes a channel. S plays only the solo channels, even muted ones.
 - The Pedal lamp is lit while the sustain pedal is down. Transcription and the MIDI file use the same pedal.

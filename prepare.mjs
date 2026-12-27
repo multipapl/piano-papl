@@ -36,7 +36,7 @@ export function byteRange(range,size){
  const end=match?.[1]&&match[2]?Math.min(size-1,+match[2]):size-1
  return start<=end?[start,end]:null
 }
-export function check({events,sections,end,pedal,countIn,pairs}){
+export function check({events,sections,end,pedal,countIn,pairs,map}){
  assert(Array.isArray(events)&&Array.isArray(sections),'events and sections must be lists')
  if(!events.length)return
  assert(events[0][1]&&events[0][3]?.length,'The first event needs notes in both hands')
@@ -60,6 +60,11 @@ export function check({events,sections,end,pedal,countIn,pairs}){
  })
  sections.forEach(([start],i)=>assert(Number.isInteger(start)&&start<events.length&&start>(sections[i-1]?.[0]??-1),
   'Section '+i+' starts at event '+start+': indexes must increase and stay below '+events.length))
+ if(map==null)return
+ assert(typeof map.tip==='string'&&Array.isArray(map.chords)&&map.chords[0]?.[0]===0,'map needs a tip and chords, the first one at event 0')
+ map.chords.forEach(([start,name,left,right],i)=>assert(Number.isInteger(start)&&start<events.length&&start>(map.chords[i-1]?.[0]??-1)&&typeof name==='string'
+  &&[left,right].every(hand=>Array.isArray(hand)&&hand.length&&within(hand,21,108)),
+  'Map chord '+i+' at event '+start+': it needs an increasing event index, a name and notes from 21 to 108 for both hands'))
 }
 // With sound the result is where the sound ends, because the picture can be longer.
 export async function duration(path,sound){
