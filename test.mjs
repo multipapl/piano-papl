@@ -1,7 +1,8 @@
 // Run: node --test test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
 import {check} from './prepare.mjs'
 
 const lesson=()=>({end:3,sections:[[0,'Verse',''],[2,'Chorus','']],
@@ -55,4 +56,18 @@ test('MIDI: every note starts, then ends',()=>{
   assert.equal(on.size,0,'a note never ends')
   assert.deepEqual(started,hand?[[0,60],[19,60],[19,64],[960,65]]:[[0,36],[0,48],[960,41]])
  }
+})
+
+const python='piano-remover/.venv/Scripts/python.exe'
+test('guitar: the solo goes to the centre, the sides stay apart',{skip:!existsSync(python)},()=>{
+ execFileSync(python,['-c',`
+import sys; sys.path.insert(0, 'piano-remover')
+import numpy as np
+from cut import centre
+t = np.arange(4 * 44100) / 44100
+left, right, solo = (np.sin(2 * np.pi * f * t).astype('float32') for f in (220, 330, 880))
+middle = centre(np.stack([left + solo, right + solo], 1))[:, 0]
+assert len(middle) == len(t)
+assert np.sqrt(((middle - solo)[8192:-8192] ** 2).mean()) < .1, 'the solo is not in the centre'
+`],{stdio:['ignore','ignore','pipe']})
 })

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guitar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111110'/%3E%3Cg transform='rotate(45 16 16)'%3E%3Cpath d='M14.6 1h2.8v16h-2.8z' fill='%23f2efe9'/%3E%3Cpath d='M13.4-1.5h5.2V4h-5.2z' fill='%236893d6'/%3E%3Cpath d='M10 13.5c1.6 0 2 2 4 2h4c2 0 2.400-2 4-2 2.200 0 2.600 3 1.400 5-.9 1.500-.6 2.500.4 4 2.200 3.500.2 9.500-7.800 9.500s-10-6-7.800-9.500c1-1.500 1.300-2.500.4-4-1.200-2-.8-5 1.400-5z' fill='%23d95e52'/%3E%3Cpath d='M12.500 20h7v2h-7zM12.500 25h7v2h-7z' fill='%23111110'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#111110;--surface:#171716;--line:#262624;--line-strong:#3c3c38;--ink:#f2efe9;--ink-2:#9e9a91;--L:#6893d6;--R:#d95e52;--solo:#dfbf70;--font-sans:"IBM Plex Sans","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;--font-mono:"IBM Plex Mono","Cascadia Mono","SF Mono",ui-monospace,Consolas,monospace}
+html{font-size:max(15px,min(1.04vw,1.9vh));background:var(--bg)}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#343430 transparent}
+[hidden]{display:none!important}
+body{max-width:96rem;margin:0 auto;padding:0 2.5vw 1.25rem;color:var(--ink);font:.875rem/1.45 var(--font-sans);font-variant-numeric:tabular-nums}
+h1{margin:0;padding:1rem 0;font-size:1.6rem;line-height:1.2;overflow-wrap:anywhere}
+#workspace{display:grid;grid-template-columns:14rem minmax(0,1fr);gap:1.75rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+#library{display:flex;flex-direction:column;gap:2px;max-height:62vh;overflow-y:auto;padding-right:1.15rem;border-right:1px solid var(--line)}
+#library small{margin:.35rem 0;padding-bottom:.55rem;border-bottom:1px solid var(--line);color:var(--ink-2);font:500 .68rem/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+#library a{padding:.5rem .75rem;border-left:2px solid transparent;color:var(--ink-2);font-weight:500;line-height:1.25;text-decoration:none;overflow-wrap:anywhere}
+#library a:hover,#library a[aria-current]{background:var(--surface);color:var(--ink)}
+#library a[aria-current]{border-left-color:var(--ink)}
+video{display:block;width:100%;height:62vh;background:#000;object-fit:contain}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1rem}
+#timeline{position:relative;flex:1 1 14rem}
+#seek{display:block;width:100%;margin:0;accent-color:var(--ink)}
+#loop{position:absolute;bottom:-.45rem;height:3px;background:var(--R)}
+#loudness{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.8rem}
+#volume{width:8rem;accent-color:var(--ink)}
+#clock{font-family:var(--font-mono)}
+button{min-width:2.5rem;height:2.4rem;padding:0 .8rem;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);color:var(--ink);font:600 .84rem/1 var(--font-sans);cursor:pointer}
+button:disabled{color:var(--ink-2);cursor:default}
+:focus-visible{outline:2px solid var(--L);outline-offset:2px}
+#play{min-width:5.5rem}
+.channel{display:flex;flex:1 1 auto;align-items:center;gap:.3rem;padding:.4rem .5rem;border:1px solid var(--line-strong);border-radius:4px;font-weight:600;font-size:.8rem}
+.channel span{flex:1;white-space:nowrap}
+#mix{gap:.35rem}
+.channel button{min-width:2rem;height:2rem;padding:0;font-family:var(--font-mono)}
+.channel.off span{color:var(--ink-2)}
+.mute[aria-pressed=true]{background:var(--R);color:#111}
+.solo[aria-pressed=true]{background:var(--solo);color:#111}
+@media(max-width:960px){
+ #workspace{display:flex;flex-direction:column-reverse}
+ #library{max-height:none;padding:0;border:none}
+ video{height:auto;max-height:45vh}
+}
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<div id="workspace">
+ <aside id="library" aria-label="Library"></aside>
+ <main>
+  <video id="v" muted playsinline preload="auto" aria-label="Recording"></video>
+  <div class="row">
+   <button id="play" title="Play or pause (Space)" disabled>Loading</button>
+   <div id="timeline"><input type="range" id="seek" min="0" step=".1" value="0" aria-label="Time"><div id="loop" hidden></div></div>
+   <span id="clock"></span>
+   <button id="a" title="Start the loop here">A</button>
+   <button id="b" title="End the loop here and play it from A">B</button>
+   <button id="clear" title="Turn the loop off" hidden>Loop off</button>
+   <label id="loudness">Volume <input type="range" id="volume" min="0" max="1" step=".01" value=".5"></label>
+  </div>
+  <div class="row" id="mix" role="group" aria-label="Audio mix"></div>
+ </main>
+</div>
+<script>
+const song=SONG_DATA
+// The two side guitars share one stereo file, each one is a single channel of it.
+const CHANNELS=[['Vocals','vocals'],['Guitar left','guitar-sides',0],['Guitar centre','guitar-centre'],['Guitar right','guitar-sides',1],['Bass','bass'],['Drums','drums'],['Other','other']]
+const $=id=>document.getElementById(id),v=$('v'),ctx=new AudioContext(),buffers={}
+document.title=$('title').textContent=song.current
+v.src=song.recording
+v.hidden=song.audio
+let last
+for(const item of song.library){
+ const group=item.guitar?'Guitar':'My lessons',link=document.createElement('a')
+ if(group!==last){
+  const heading=document.createElement('small')
+  heading.textContent=last=group
+  $('library').append(heading)
+ }
+ link.href=(item.guitar?'/guitar/':'/lesson/')+encodeURIComponent(item.key)
+ link.textContent=item.title
+ if(item.guitar&&item.key===song.current)link.setAttribute('aria-current','page')
+ $('library').append(link)
+}
+$('library').querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+
+// Every song remembers its own mutes and solos.
+const place='piano-papl:guitar:'+song.current
+let saved={}
+try{saved=JSON.parse(localStorage.getItem(place))??{}}catch{} // storage can be blocked, for example in a private window
+// Full volume is the level of the original. The default is half, because a single track can peak above the full mix.
+const master=new GainNode(ctx)
+// One volume for all songs.
+try{$('volume').value=localStorage.getItem('piano-papl:guitar-volume')??.5}catch{}
+$('volume').oninput=()=>{
+ master.gain.setTargetAtTime(+$('volume').value,ctx.currentTime,.01)
+ try{localStorage.setItem('piano-papl:guitar-volume',$('volume').value)}catch{}
+}
+master.gain.value=+$('volume').value
+master.connect(ctx.destination)
+const channels=CHANNELS.map(([name,file,side])=>{
+ const el=document.createElement('div'),label=document.createElement('span'),gain=new GainNode(ctx,{gain:0}),channel={name,file,side,gain,el}
+ el.className='channel'
+ label.textContent=name
+ el.append(label)
+ for(const key of ['mute','solo']){
+  const button=document.createElement('button')
+  channel[key]=saved[name]?.includes(key)??false
+  button.className=key
+  button.textContent=key==='mute'?'M':'S'
+  button.setAttribute('aria-label',(key==='mute'?'Mute ':'Solo ')+name)
+  button.title=key==='mute'?'Mute '+name+'.':'Solo: hear only '+name+'. Several channels can be solo at once.'
+  button.setAttribute('aria-pressed',channel[key])
+  button.onclick=()=>{
+   channel[key]=!channel[key]
+   button.setAttribute('aria-pressed',channel[key])
+   mix()
+   try{localStorage.setItem(place,JSON.stringify(Object.fromEntries(channels.map(c=>[c.name,['mute','solo'].filter(k=>c[k])]))))}catch{}
+  }
+  el.append(button)
+ }
+ gain.connect(master)
+ $('mix').append(el)
+ return channel
+})
+function mix(){
+ const solo=channels.some(c=>c.solo)
+ for(const c of channels){
+  const on=solo?c.solo:!c.mute
+  c.el.classList.toggle('off',!on)
+  c.gain.gain.setTargetAtTime(on?1:0,ctx.currentTime,.01)
+ }
+}
+mix()
+
+let sources=[],zero=0,at=0,playing=false,looping=false,A=null,B=null,end=0
+function now(){
+ if(!playing)return at
+ const t=Math.max(at,ctx.currentTime-zero)
+ return looping&&t>=B?A+(t-A)%(B-A):t
+}
+function stop(){
+ at=now()
+ playing=false
+ for(const s of sources)s.stop()
+ sources=[]
+ v.pause()
+ $('play').textContent='Play'
+}
+async function start(){
+ await ctx.resume()
+ if(playing)return
+ if(at>=end)at=0
+ looping=A!==null&&B!==null&&at<B
+ const when=ctx.currentTime+.05
+ for(const [file,buffer] of Object.entries(buffers)){
+  const s=new AudioBufferSourceNode(ctx,{buffer,loop:looping,loopStart:A??0,loopEnd:B??0})
+  for(const c of channels.filter(c=>c.file===file)){
+   if(c.side===undefined){s.connect(c.gain);continue}
+   const split=new ChannelSplitterNode(ctx,{numberOfOutputs:2}),merge=new ChannelMergerNode(ctx,{numberOfInputs:2})
+   s.connect(split).connect(merge,c.side,c.side).connect(c.gain)
+  }
+  s.start(when,at)
+  sources.push(s)
+ }
+ zero=when-at
+ playing=true
+ v.currentTime=at
+ v.play().catch(()=>{}) // the picture is optional, the sound plays without it
+ $('play').textContent='Pause'
+}
+function go(t){
+ const was=playing
+ if(was)stop()
+ at=v.currentTime=t
+ if(was)start()
+}
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function loop(a,b,t){
+ A=a
+ B=b
+ const on=A!==null&&B!==null
+ $('a').textContent=A===null?'A':'A '+clock(A)
+ $('b').textContent=B===null?'B':'B '+clock(B)
+ $('clear').hidden=A===null&&B===null
+ $('loop').hidden=!on
+ if(on){
+  $('loop').style.left=100*A/end+'%'
+  $('loop').style.width=100*(B-A)/end+'%'
+ }
+ go(t)
+}
+$('play').onclick=()=>playing?stop():start()
+$('seek').oninput=()=>go(+$('seek').value)
+$('a').onclick=()=>{const t=now();loop(t,B>t+.5?B:null,t)}
+$('b').onclick=()=>{const t=now(),a=A??0;if(t>a+.5)loop(a,t,a)}
+$('clear').onclick=()=>loop(null,null,now())
+addEventListener('keydown',e=>{
+ if(e.code!=='Space'||e.target.tagName==='BUTTON'||$('play').disabled)return
+ e.preventDefault()
+ $('play').click()
+})
+// Keep Space for Play after a mouse click on another button.
+addEventListener('pointerup',()=>setTimeout(()=>document.activeElement.blur()))
+setInterval(()=>{
+ const t=now()
+ if(playing&&!looping&&t>=end)stop()
+ if(playing&&!v.seeking&&Math.abs(v.currentTime-t)>.1)v.currentTime=t
+ $('seek').value=t
+ $('clock').textContent=clock(t)+' / '+clock(end)
+},100)
+for(const id of ['a','b','seek'])$(id).disabled=true
+// shortcut: whole tracks are decoded into memory, about 130 MB per minute of music, stream them if long recordings are needed
+Promise.all(Object.entries(song.tracks).map(async([key,url])=>{
+ const answer=await fetch(url)
+ if(!answer.ok)throw Error(key+' did not load')
+ buffers[key]=await ctx.decodeAudioData(await answer.arrayBuffer())
+})).then(()=>{
+ $('seek').max=end=Math.min(...Object.values(buffers).map(b=>b.duration))
+ for(const id of ['a','b','seek','play'])$(id).disabled=false
+ $('play').textContent='Play'
+},e=>{$('play').textContent='Error: '+e.message})
+</script>
+</body>
+</html>

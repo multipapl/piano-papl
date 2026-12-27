@@ -1,6 +1,6 @@
 # Piano Papl
 
-A local web app for learning live piano versions of songs. It plays the original recording, shows the chords and the keys of both hands in time, loops hard passages, and can mute the piano so you play it yourself.
+A local web app for learning live piano versions of songs. It plays the original recording, shows the chords and the keys of both hands in time, loops hard passages, and can mute the piano so you play it yourself. For guitar it has a plain mixer that mutes one guitar of a song.
 
 This repository contains the engine only. It has no lessons, no recordings and no model weights. The user adds their own songs, and the models are downloaded in the setup below.
 
@@ -79,6 +79,14 @@ The server answers only on private local networks and has no password, so use it
 4. **Lesson.** Read [AGENTS.md](AGENTS.md) (in Ukrainian) and turn `notes.json` into `events` and `sections` in `lesson.json`: split the hands, name the chords, mark the sections, then check the whole song musically. Copy `pedal` as it is and `velocity` as the loudness of each note. Fill in `title`, `artist`, `version` and `description`.
 5. **Check.** Reload the page. If `lesson.json` breaks a rule, the lesson is marked `Broken` in the list with the reason. Press S on Transcription to hear only the written notes. The lesson stays a draft until the user has checked all of it at the piano.
 
+## Add a guitar song
+
+Create a folder in `guitar` named the way the song should appear in the list, for example `guitar/Metallica - The Outlaw Torn`, and put exactly one recording in it. The rules for names and formats are the same as for lessons. The running server separates it on its own and prints `Ready to play`, then reload the page. There is nothing to transcribe.
+
+The model cuts out all guitars as one stereo track. `cut.py` then splits that track by position: what both sides play alike becomes Guitar centre, usually a solo, and the rest is Guitar left and Guitar right. This works for songs with the guitars panned to the sides. To separate a song again, delete its `tracks` folder.
+
+The page has the video, Mute and Solo for each channel, an A and B loop and one overall volume. It remembers Mute and Solo for each song, and the volume for all songs together.
+
 ## Lesson format
 
 `lessons/<name>/lesson.json`, a minimal working example:
@@ -136,10 +144,11 @@ Note lengths are not stored. Reload the page after editing a lesson.
 |---|---|
 | `server.mjs`, `prepare.mjs` | server, and automatic separation of new recordings |
 | `player.html` | the player |
-| `test.mjs` | tests for the lesson rules and the MIDI file |
+| `guitar.html` | the guitar mixer |
+| `test.mjs` | tests for the lesson rules, the MIDI file and the guitar split |
 | `piano-samples/` | piano sound for Transcription, already included, by Alexander Holm, [CC BY 3.0](piano-samples/LICENSE.txt) |
 | `piano-remover/cut.py` | audio separation, also usable on its own, see `--help` |
 | `piano-transcriber/transcribe.py` | note detection |
 | `AGENTS.md` | rules for making a lesson |
 | `ARTISTS.md` | playing habits of artists, created by the agent, not in git |
-| `lessons/` | the user's lessons, not in git, so back them up separately |
+| `lessons/`, `guitar/` | the user's lessons and guitar songs, not in git, so back them up separately |

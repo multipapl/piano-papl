@@ -10,8 +10,12 @@ const tool=join(import.meta.dirname,'piano-remover')
 export const mixes=['voice','piano','rest','voice-piano','voice-rest','piano-rest']
 export const validId=id=>/^[\p{L}\p{N}_-][\p{L}\p{M}\p{N} _-]*$/u.test(id)
 export const types={'.mp4':'video/mp4','.mov':'video/quicktime','.mp3':'audio/mpeg','.m4a':'audio/mp4','.wav':'audio/wav','.flac':'audio/flac'}
-const allFolders=()=>readdirSync('lessons',{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name)
-export const folders=()=>allFolders().filter(validId)
+// Songs for the guitar mixer live in guitar/<name>: one recording and its tracks, no lesson.json.
+export const tracks=['vocals','guitar-sides','guitar-centre','bass','drums','other']
+const allFolders=root=>readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name)
+export const folders=()=>allFolders('lessons').filter(validId)
+export const guitarSongs=()=>allFolders('guitar').filter(id=>validId(id)&&existsSync(join('guitar',id,'tracks'))&&recordings(join('guitar',id)).length===1)
+export const recordings=dir=>readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile()&&types[extname(f.name).toLowerCase()]).map(f=>f.name)
 // cut.py writes video or .m4a depending on what is inside the source, so look at the real files.
 export function mixFile(dir,mix){
  const path=join(dir,'mixes')
@@ -53,7 +57,7 @@ async function duration(path){
  return +stdout
 }
 const stamp=path=>{const s=statSync(path);return s.size+':'+s.mtimeMs}
-async function prepare(dir,file,signature){
+async function prepare(dir,file,signature,made,names){
  const src=join(dir,file),ext=extname(file).toLowerCase()
  // Left over when the server was closed in the middle of the work.
  for(const old of readdirSync(dir).filter(f=>f.startsWith('.prepare-')))rmSync(join(dir,old),{recursive:true,force:true})
@@ -63,15 +67,20 @@ async function prepare(dir,file,signature){
   const input=join(temp,'input'+ext)
   await copyFile(src,input)
   const end=await duration(input)
-  await run(join(tool,'.venv','Scripts','python.exe'),['-X','utf8',join(tool,'cut.py'),input,'--mixes'],{windowsHide:true})
-  for(const mix of mixes){
-   const made=mixFile(temp,mix)
-   assert(made,'Missing mix: '+mix)
-   const seconds=await duration(join(temp,'mixes',made))
-   assert(Math.abs(seconds-end)<.25,'Duration mismatch: '+mix)
+  await run(join(tool,'.venv','Scripts','python.exe'),['-X','utf8',join(tool,'cut.py'),input,'--'+made],{windowsHide:true})
+  for(const name of names){
+   const track=readdirSync(join(temp,made)).find(f=>parse(f).name===name)
+   assert(track,'Missing track: '+name)
+   const seconds=await duration(join(temp,made,track))
+   assert(Math.abs(seconds-end)<.25,'Duration mismatch: '+name)
   }
   assert(stamp(src)===signature,'The source changed while processing')
-  assert(!existsSync(join(dir,'lesson.json'))&&!existsSync(join(dir,'mixes')),'Lesson already exists')
+  assert(!existsSync(join(dir,'lesson.json'))&&!existsSync(join(dir,made)),'Lesson already exists')
+  if(made==='tracks'){
+   renameSync(join(temp,made),join(dir,made))
+   console.log('Ready to play:',dir)
+   return
+  }
   const lesson={title:basename(file,extname(file)),artist:'',version:'',media:file,midi:basename(dir)+'.mid',end,
    description:'Доріжки готові. Для розбору використай ізольоване піаніно.',sections:[],events:[]}
   renameSync(join(temp,'mixes'),join(dir,'mixes'))
@@ -84,27 +93,26 @@ async function prepare(dir,file,signature){
 export async function watchLessons(){
  const seen=new Map(),failed=new Map(),told=new Set()
  function skip(id,why){
-  const text='Skipped lessons/'+id+': '+why
+  const text='Skipped '+id+': '+why
   if(!told.has(text))console.warn(text)
   told.add(text)
  }
  async function scan(){
   try{
-   for(const id of allFolders()){
-    if(!validId(id)){skip(id,'use only letters, digits, spaces, hyphens and underscores in the folder name');continue}
-    const dir=join('lessons',id)
-    if(existsSync(join(dir,'lesson.json')))continue
-    if(existsSync(join(dir,'mixes'))){skip(id,'mixes exists without lesson.json, delete mixes to prepare it again');continue}
-    const all=readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile())
-    const files=all.filter(f=>types[extname(f.name).toLowerCase()])
+   for(const [root,id] of ['lessons','guitar'].flatMap(root=>allFolders(root).map(id=>[root,id]))){
+    const dir=join(root,id),guitar=root==='guitar'
+    if(!validId(id)){skip(dir,'use only letters, digits, spaces, hyphens and underscores in the folder name');continue}
+    if(existsSync(join(dir,guitar?'tracks':'lesson.json')))continue
+    if(!guitar&&existsSync(join(dir,'mixes'))){skip(dir,'mixes exists without lesson.json, delete mixes to prepare it again');continue}
+    const files=recordings(dir)
     if(files.length!==1){
-     if(all.length)skip(id,'it needs exactly one recording ('+Object.keys(types).join(' ')+'), found '+files.length)
+     if(readdirSync(dir,{withFileTypes:true}).some(f=>f.isFile()))skip(dir,'it needs exactly one recording ('+Object.keys(types).join(' ')+'), found '+files.length)
      continue
     }
-    const file=files[0].name,src=join(dir,file),sig=stamp(src)
+    const file=files[0],src=join(dir,file),sig=stamp(src)
     if(seen.get(src)!==sig){seen.set(src,sig);continue}
     if(failed.get(src)===sig)continue
-    try{await prepare(dir,file,sig)}
+    try{await prepare(dir,file,sig,...guitar?['tracks',tracks]:['mixes',mixes])}
     catch(e){failed.set(src,sig);console.error(src,e.message)}
    }
   }catch(e){console.error(e.message)}

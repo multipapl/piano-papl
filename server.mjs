@@ -1,4 +1,4 @@
-import {watchLessons,validId,folders,types,mixes,mixFile,check} from './prepare.mjs'
+import {watchLessons,validId,folders,types,mixes,mixFile,check,guitarSongs,recordings,tracks} from './prepare.mjs'
 import {createServer} from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {existsSync,readFileSync,readdirSync,writeFileSync,createReadStream,statSync} from 'node:fs'
@@ -44,6 +44,17 @@ function page(current,library){
   const data={...lesson,piano,src:source(),tracks,audio:mime.startsWith('audio'),current,library}
   return readFileSync('player.html','utf8').replace('LESSON_DATA',()=>JSON.stringify(data).replaceAll('<','\\u003c'))
 }
+function guitarFile(id,track){
+  const dir='guitar/'+id+'/'
+  assert(guitarSongs().includes(id)&&(track==='recording'||tracks.includes(track)),'No such guitar track: '+id+' '+track)
+  const media=dir+(track==='recording'?recordings(dir)[0]:'tracks/'+track+'.m4a')
+  return {media,mime:types[extname(media).toLowerCase()],size:statSync(media).size}
+}
+function guitarPage(current){
+  const url='/guitar/'+encodeURIComponent(current)+'/'
+  const data={current,library:catalog(),recording:url+'recording',audio:guitarFile(current,'recording').mime.startsWith('audio'),tracks:Object.fromEntries(tracks.map(key=>[key,url+key]))}
+  return readFileSync('guitar.html','utf8').replace('SONG_DATA',()=>JSON.stringify(data).replaceAll('<','\\u003c'))
+}
 if(process.argv.includes('--offline')){
   writeFileSync('lessons/'+id+'/'+id+'-offline.html',page(id))
   process.exit()
@@ -60,7 +71,7 @@ function catalog(){
       items.push({key,title:key,error:error.message})
     }
   }
-  return items
+  return [...items,...guitarSongs().map(key=>({key,title:key,guitar:true}))]
 }
 // Read on every request, because the computer can join another network while the server runs.
 const networks=()=>Object.values(networkInterfaces()).flat().filter(net=>net.family==='IPv4'&&net.cidr&&/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address))
@@ -74,24 +85,27 @@ createServer((req,res)=>{
   const fail=status=>res.writeHead(status).end()
   if(!allowed(req.socket.remoteAddress)||!['GET','HEAD'].includes(req.method))return fail(403)
   res.setHeader('Cache-Control','no-store')
-  const route=/^\/(lesson|recording)\/([^/]+)(?:\/([a-z-]+))?$/.exec(req.url)
+  const route=/^\/(lesson|recording|guitar)\/([^/]+)(?:\/([a-z-]+))?$/.exec(req.url)
   if(!route && !['/','/recording'].includes(req.url))return fail(404)
   let current=id
   try{if(route)current=decodeURIComponent(route[2])}catch{return fail(400)}
   if(!validId(current)||route?.[1]==='lesson'&&route[3])return fail(404)
   let media,size,mime
   try{
+    const html=page=>res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(page)
+    if(route?.[1]==='guitar'&&!route[3])return html(guitarPage(current))
     if(req.url==='/'||route?.[1]==='lesson'){
       const library=catalog()
-      if(!library.length)return res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('No lessons yet. Put a recording into its own folder in lessons, see README.md.')
-      if(!route&&!library.some(item=>item.key===current&&!item.error))current=(library.find(item=>!item.error)??library[0]).key
-      const item=library.find(item=>item.key===current)
+      const lessons=library.filter(item=>!item.guitar)
+      if(!lessons.length&&library.length&&!route)return html(guitarPage(library[0].key))
+      if(!library.length)return res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('No lessons yet. Put a recording into its own folder in lessons or guitar, see README.md.')
+      if(!route&&!lessons.some(item=>item.key===current&&!item.error))current=(lessons.find(item=>!item.error)??lessons[0]).key
+      const item=lessons.find(item=>item.key===current)
       if(!item)return fail(404)
       if(item.error)return res.writeHead(500,{'Content-Type':'text/plain; charset=utf-8'}).end('Lesson '+current+' is broken. '+item.error)
-      const html=page(current,library)
-      return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html)
+      return html(page(current,library))
     }
-    ;({media,size,mime}=load(current,route?.[3]))
+    ;({media,size,mime}=route?.[1]==='guitar'?guitarFile(current,route[3]):load(current,route?.[3]))
   }catch(error){
     console.warn(error.message)
     return fail(404)

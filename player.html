@@ -1231,15 +1231,20 @@ function renderNotes(el,midiNotes){
 
 if(lesson.library){
  $('library').hidden=false
- for(const item of lesson.library){
+ for(const [i,item] of lesson.library.entries()){
+  if(item.guitar&&!lesson.library[i-1]?.guitar){
+   const heading=document.createElement('small')
+   heading.textContent='Guitar'
+   $('library').append(heading)
+  }
   const link=document.createElement('a'),artist=document.createElement('span'),status=document.createElement('em')
-  link.href='/lesson/'+encodeURIComponent(item.key)
-  if(item.key===lesson.current)link.setAttribute('aria-current','page')
+  link.href=(item.guitar?'/guitar/':'/lesson/')+encodeURIComponent(item.key)
+  if(!item.guitar&&item.key===lesson.current)link.setAttribute('aria-current','page')
   artist.textContent=[item.artist,item.version].filter(Boolean).join(' · ')
   status.textContent=item.error?'Broken: '+item.error:item.pending?'Pending':item.verified===true?'Verified at the piano':'Draft'
   status.classList.toggle('confirmed',item.verified===true)
   status.classList.toggle('broken',!!item.error)
-  link.append(item.title,artist,status)
+  link.append(item.title,...item.guitar?[]:[artist,status])
   $('library').append(link)
  }
 }

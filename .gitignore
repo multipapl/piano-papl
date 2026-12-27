@@ -5,6 +5,8 @@ __pycache__/
 /inbox/
 /lessons/*
 !/lessons/.gitkeep
+/guitar/*
+!/guitar/.gitkeep
 /ARTISTS.md
 .env
 .DS_Store
