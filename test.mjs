@@ -11,6 +11,7 @@ test('lesson rules',()=>{
  check(lesson())
  check({events:[],sections:[]})
  check({...lesson(),pedal:[[.5,1],[1,2.5]]})
+ check({...lesson(),countIn:[-.5,.5]})
  const broken=[
   [l=>l.events[1][0]=.5,/Event 1 at 0.5 s: times/],
   [l=>l.end=2,/Event 2 at 2 s: times/],
@@ -22,6 +23,8 @@ test('lesson rules',()=>{
   [l=>l.events[1][1]=[],/Event 1 at 1.02 s: the left hand/],
   [l=>l.pedal=[1.3,5.6],/pedal must/],
   [l=>l.pedal=[[1,2],[1.5,3]],/pedal must/],
+  [l=>l.countIn=[.5,.5],/countIn must/],
+  [l=>l.countIn=[.5,1],/countIn must/],
   [l=>l.sections[1][0]=3,/Section 1 starts at event 3/],
   [l=>l.sections[1][0]=0,/Section 1 starts at event 0/],
  ]

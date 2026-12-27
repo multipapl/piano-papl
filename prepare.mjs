@@ -17,13 +17,15 @@ export function mixFile(dir,mix){
  const path=join(dir,'mixes')
  return existsSync(path)?readdirSync(path).find(f=>parse(f).name===mix):undefined
 }
-export function check({events,sections,end,pedal}){
+export function check({events,sections,end,pedal,countIn}){
  assert(Array.isArray(events)&&Array.isArray(sections),'events and sections must be lists')
  if(!events.length)return
  assert(events[0][1]&&events[0][3]?.length,'The first event needs notes in both hands')
  assert(sections[0]?.[0]===0,'The first section must start at event 0')
  assert(pedal==null||Array.isArray(pedal)&&pedal.every((p,i)=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]<p[1]&&p[0]>=(pedal[i-1]?.[1]??0)),
   'pedal must be a list of [down, up] in seconds, in order and without overlaps')
+ assert(countIn==null||Array.isArray(countIn)&&countIn.length&&countIn.every((c,i)=>Number.isFinite(c)&&c>(countIn[i-1]??-Infinity)&&c<events[0][0]),
+  'countIn must be a list of increasing seconds before the first event')
  const within=(list,min,max)=>list.every(n=>Number.isInteger(n)&&n>=min&&n<=max)
  events.forEach(([t,b,chord,r,loud],i)=>{
   const at='Event '+i+' at '+t+' s: '

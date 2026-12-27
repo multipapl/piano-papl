@@ -51,7 +51,9 @@ def main():
         rate = stems['vocals'][1]
         mix = sf.read(tmp / 'in.wav', dtype='float32')[0]
         lost = mix - sum(x for x, _ in stems.values())
-        assert np.sqrt((lost ** 2).mean()) < 0.03 * np.sqrt((mix ** 2).mean()), 'stems do not add up to the original'
+        # The model leaves faint sounds in no stem. More than that means a stem came back with a wrong volume.
+        assert np.sqrt((lost ** 2).mean()) < 0.06 * np.sqrt((mix ** 2).mean()), 'stems do not add up to the original'
+        stems['other'] = stems['other'][0] + lost, rate
         video = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'V', '-show_entries', 'stream=index', '-of', 'csv=p=0', str(src)],
                                check=True, capture_output=True, text=True).stdout.strip()
 

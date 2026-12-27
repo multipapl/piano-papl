@@ -721,6 +721,7 @@ nav{
  margin-left:auto;
 }
 #reset{min-width:6.4rem}
+#through{min-width:6.6rem}
 nav [aria-pressed=true]{
  background:var(--surface-3);
  border-color:var(--ink-2);
@@ -1128,6 +1129,7 @@ kbd{
    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.2A5 5 0 1 1 4.5 11.4M3 3.5v3.8h3.8"/></svg>
   </button>
  </div>
+ <button id="through" title="Turn off the piano and play the whole song yourself. Clicks count you in, then stop. Press again to start over." hidden>Play through</button>
  <select id="rate" title="Change playback speed without changing pitch." aria-label="Speed">
   <option value=".5">0.5×</option>
   <option value=".7">0.7×</option>
@@ -1157,7 +1159,7 @@ kbd{
  </summary>
  <div class="details-body">
   <p lang="uk" id="desc"></p>
-  <p class="guide-text">Press <kbd>Space</kbd> to play or pause. The row above the keyboard shows the chords. Use <kbd>←</kbd> and <kbd>→</kbd> to step through each attack. Bright keys are the notes of the current attack; pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop, or use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click A, then pause on the first step to leave out and click B. Bright loop markers mean the loop is on; dim markers keep the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. Check Piano, Vocals and Rest for the original recording; clear Piano to play along, or leave only Piano checked to hear the isolated part. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</p>
+  <p class="guide-text">Press <kbd>Space</kbd> to play or pause. The row above the keyboard shows the chords. Use <kbd>←</kbd> and <kbd>→</kbd> to step through each attack. Bright keys are the notes of the current attack; pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop, or use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click A, then pause on the first step to leave out and click B. Bright loop markers mean the loop is on; dim markers keep the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. Check Piano, Vocals and Rest for the original recording; clear Piano to play along, or leave only Piano checked to hear the isolated part. Play through turns the piano off, counts you in with clicks and plays the whole song. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</p>
  </div>
 </details>
 <p id="error" role="alert"></p>
@@ -1495,6 +1497,47 @@ function schedule(){
   }
  }
 }
+// Play through: the recording without its piano, with clicks only before the first note.
+const countIn=lesson.countIn??[],through=$('through')
+let counting=null // clicks already sent to the speakers, null when not counting
+let zero=null // audio clock time when the waiting recording starts, null when it does not wait
+through.hidden=!lesson.tracks||!countIn.length
+through.onclick=()=>{
+ v.pause()
+ for(const [key,on] of [['piano',false],['synth',false],['voice',true],['rest',true]])controls[key].checked=on
+ hush()
+ setLoop(false)
+ const from=countIn[0]-1
+ v.currentTime=Math.max(0,from)
+ mixer.dispatchEvent(new Event('change',{bubbles:true}))
+ wake()
+ const run=counting=new Set()
+ if(from>=0)return start()
+ // The piano enters too early in the file, so the recording waits while the clicks begin.
+ ctx.resume().then(()=>{
+  const wait=-from/$('rate').value
+  zero=ctx.currentTime+wait
+  // shortcut: 50 ms is how long Chrome took to start the recording on the owner's PC, measure again if the first note comes off the clicks.
+  setTimeout(()=>{if(zero!==null&&counting===run)start()},wait*1000-50)
+ })
+}
+function count(){
+ if(!counting||v.seeking)return
+ const t=zero===null?v.currentTime:(ctx.currentTime-zero)*$('rate').value,left=countIn.filter(c=>c>t).length
+ if(t>=D[0][0])counting=null
+ through.textContent=counting&&t>=countIn[0]?String(left+1):'Play through'
+ if(!counting||v.paused&&zero===null||ctx?.state!=='running')return
+ for(const [i,c] of countIn.entries()){
+  const wait=(c-t)/$('rate').value-(ctx.outputLatency||ctx.baseLatency||0)
+  if(counting.has(c)||wait>.2||wait<-.1)continue
+  counting.add(c)
+  const when=ctx.currentTime+Math.max(0,wait),env=new GainNode(ctx,{gain:.5}),tone=new OscillatorNode(ctx,{frequency:i?1000:1500})
+  env.gain.setTargetAtTime(0,when,.015)
+  tone.connect(env).connect(ctx.destination)
+  tone.start(when)
+  tone.stop(when+.12)
+ }
+}
 synth.onchange=()=>{if(synth.checked)wake();else hush()}
 for(const event of ['pause','seeking','ratechange','emptied'])v.addEventListener(event,hush)
 const leadIn=i=>Math.max(0,D[i][0]-.12)
@@ -1524,6 +1567,7 @@ function jump(i){
  show(i)
 }
 async function start(){
+ zero=null
  if(synth.checked)wake()
  if(loop&&(v.currentTime<lo||v.currentTime>=hi))v.currentTime=lo
  v.playbackRate=+$('rate').value
@@ -1597,6 +1641,7 @@ function tick(){
  if(i!==idx)show(i)
  $('pedal').classList.toggle('down',!!pedalAt(t))
  schedule()
+ count()
  requestAnimationFrame(tick)
 }
 v.onended=()=>{if(loop){v.currentTime=lo;start()}}
