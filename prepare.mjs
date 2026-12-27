@@ -3,6 +3,7 @@ import {copyFile} from 'node:fs/promises'
 import {join,extname,basename,parse} from 'node:path'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
+import {BlockList} from 'node:net'
 import assert from 'node:assert/strict'
 
 const run=promisify(execFile)
@@ -21,7 +22,21 @@ export function mixFile(dir,mix){
  const path=join(dir,'mixes')
  return existsSync(path)?readdirSync(path).find(f=>parse(f).name===mix):undefined
 }
-export function check({events,sections,end,pedal,countIn}){
+// Private IPv4 networks of this computer, from os.networkInterfaces().
+export const privateNetworks=interfaces=>Object.values(interfaces).flat().filter(net=>net.family==='IPv4'&&net.cidr&&/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address))
+export function allowed(address,networks){
+ const list=new BlockList()
+ for(const net of networks)list.addSubnet(net.address,Number(net.cidr.split('/')[1]),'ipv4')
+ return list.check(address)
+}
+// First and last byte for a Range header, or null when the file has no such part.
+export function byteRange(range,size){
+ const match=/^bytes=(\d*)-(\d*)$/.exec(range)
+ const start=!range?0:match?.[1]?+match[1]:Math.max(0,size-Number(match?.[2]))
+ const end=match?.[1]&&match[2]?Math.min(size-1,+match[2]):size-1
+ return start<=end?[start,end]:null
+}
+export function check({events,sections,end,pedal,countIn,pairs}){
  assert(Array.isArray(events)&&Array.isArray(sections),'events and sections must be lists')
  if(!events.length)return
  assert(events[0][1]&&events[0][3]?.length,'The first event needs notes in both hands')
@@ -30,6 +45,8 @@ export function check({events,sections,end,pedal,countIn}){
   'pedal must be a list of [down, up] in seconds, in order and without overlaps')
  assert(countIn==null||Array.isArray(countIn)&&countIn.length&&countIn.every((c,i)=>Number.isFinite(c)&&c>(countIn[i-1]??-Infinity)&&c<events[0][0]),
   'countIn must be a list of increasing seconds before the first event')
+ assert(pairs==null||Array.isArray(pairs)&&pairs.length===2&&sections.length>1&&pairs.every(p=>Array.isArray(p)&&Number.isInteger(p[0])&&Number.isFinite(p[1])&&p[1]>events[p[0]]?.[0]),
+  'pairs must be two [event index, end in seconds] with existing events and later ends, and needs two sections')
  const within=(list,min,max)=>list.every(n=>Number.isInteger(n)&&n>=min&&n<=max)
  events.forEach(([t,b,chord,r,loud],i)=>{
   const at='Event '+i+' at '+t+' s: '
@@ -44,7 +61,8 @@ export function check({events,sections,end,pedal,countIn}){
  sections.forEach(([start],i)=>assert(Number.isInteger(start)&&start<events.length&&start>(sections[i-1]?.[0]??-1),
   'Section '+i+' starts at event '+start+': indexes must increase and stay below '+events.length))
 }
-async function duration(path){
+// With sound the result is where the sound ends, because the picture can be longer.
+export async function duration(path,sound){
  // For MP3 without a length header ffprobe only guesses, so decode the file.
  if(extname(path)==='.mp3'){
   const {stdout}=await run('ffmpeg',['-v','error','-i',path,'-vn','-progress','pipe:1','-f','null','-'],{windowsHide:true})
@@ -52,9 +70,11 @@ async function duration(path){
   assert(seconds>0,'Invalid media duration')
   return seconds
  }
- const {stdout}=await run('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',path],{windowsHide:true})
- assert(+stdout>0,'Invalid media duration')
- return +stdout
+ const {stdout}=await run('ffprobe',['-v','error','-select_streams','a:0','-show_entries','stream=start_time,duration:format=duration','-of','json',path],{windowsHide:true})
+ const {streams:[audio],format}=JSON.parse(stdout)
+ const seconds=sound&&+audio?.duration?(+audio.start_time||0)+ +audio.duration:+format.duration
+ assert(seconds>0,'Invalid media duration')
+ return seconds
 }
 const stamp=path=>{const s=statSync(path);return s.size+':'+s.mtimeMs}
 async function prepare(dir,file,signature,made,names){
@@ -66,7 +86,7 @@ async function prepare(dir,file,signature,made,names){
   console.log('Separating',src)
   const input=join(temp,'input'+ext)
   await copyFile(src,input)
-  const end=await duration(input)
+  const end=await duration(input,made==='tracks')
   await run(join(tool,'.venv','Scripts','python.exe'),['-X','utf8',join(tool,'cut.py'),input,'--'+made],{windowsHide:true})
   for(const name of names){
    const track=readdirSync(join(temp,made)).find(f=>parse(f).name===name)

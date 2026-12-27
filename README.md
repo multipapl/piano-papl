@@ -57,7 +57,7 @@ piano-remover/.venv/Scripts/python.exe -c "import torch; print(torch.cuda.is_ava
 piano-remover/.venv/Scripts/python.exe piano-transcriber/transcribe.py --test
 ```
 
-The hashes must match the table. The last two commands must print `True` and `ok`. `node --test test.mjs` checks the lesson rules and the MIDI file. The first separation also downloads a small model list, so it needs internet access.
+The hashes must match the table. The last two commands must print `True` and `ok`. `node --test test.mjs` runs all tests, including this last one. The first separation also downloads a small model list, so it needs internet access.
 
 ## Run
 
@@ -118,7 +118,7 @@ The page has the video, Mute and Solo for each channel, an A and B loop and one 
 - `pedal`: optional, `[[down, up], ...]` in seconds, in order and without overlaps. Without it the Pedal lamp is hidden and notes stop at the next attack.
 - `end`: when the last chord ends, later than every event. `introEnd`: index of the first event after the intro.
 - `countIn`: optional, seconds of the clicks before the first event, usually one bar: `[0.2, 0.45, 0.7, 0.95]`. Take the beat from the first bars of this recording. Times may be negative when the piano enters at once, then the recording waits for the clicks. Without it the Play through button is hidden.
-- `pairs` is optional and adds two loops for comparing two intro phrases: `[[first event index, end in seconds], [first event index, end in seconds]]`.
+- `pairs` is optional and adds two loops for comparing two intro phrases: `[[first event index, end in seconds], [first event index, end in seconds]]`. It needs at least two sections.
 - `media`: file name of the original recording in the same folder. `midi`: file name for the MIDI download.
 - `verified`: set to `true` only after the user confirms the whole lesson at the piano.
 
@@ -145,7 +145,7 @@ Note lengths are not stored. Reload the page after editing a lesson.
 | `server.mjs`, `prepare.mjs` | server, and automatic separation of new recordings |
 | `player.html` | the player |
 | `guitar.html` | the guitar mixer |
-| `test.mjs` | tests for the lesson rules, the MIDI file and the guitar split |
+| `test.mjs` | tests for the lesson rules, the MIDI file, network access, seeking, sound length, the guitar split and the transcriber |
 | `piano-samples/` | piano sound for Transcription, already included, by Alexander Holm, [CC BY 3.0](piano-samples/LICENSE.txt) |
 | `piano-remover/cut.py` | audio separation, also usable on its own, see `--help` |
 | `piano-transcriber/transcribe.py` | note detection |

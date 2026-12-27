@@ -1553,6 +1553,11 @@ through.onclick=()=>{
   setTimeout(()=>{if(zero!==null&&counting===run)start()},wait*1000-50)
  })
 }
+// Moving to another place cancels the count-in and the waiting start.
+function stopCount(){
+ counting=zero=null
+ through.textContent='Play through'
+}
 function count(){
  if(!counting||v.seeking)return
  const t=zero===null?v.currentTime:(ctx.currentTime-zero)*$('rate').value,left=countIn.filter(c=>c>t).length
@@ -1575,6 +1580,7 @@ $('level').oninput=()=>volume?.gain.setTargetAtTime($('level').value,ctx.current
 for(const event of ['pause','seeking','ratechange','emptied'])v.addEventListener(event,hush)
 const leadIn=i=>Math.max(0,D[i][0]-.12)
 function segment(i,end,scope='custom'){
+ stopCount()
  lo=leadIn(i)
  hi=end
  setLoop(true,scope)
@@ -1631,6 +1637,7 @@ $('b').onclick=()=>{
  setLoop(true,'custom')
 }
 function seekTo(time){
+ stopCount()
  v.currentTime=time
  if(loop&&(time<lo||time>=hi))setLoop(false)
 }

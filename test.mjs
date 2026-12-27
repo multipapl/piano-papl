@@ -1,9 +1,11 @@
 // Run: node --test test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
-import {check} from './prepare.mjs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {check,privateNetworks,allowed,byteRange,duration} from './prepare.mjs'
 
 const lesson=()=>({end:3,sections:[[0,'Verse',''],[2,'Chorus','']],
  events:[[1,[36,48],'C',[60],[[70,66],[72]]],[1.02,0,'C',[60,64],[[],[80,81]]],[2,[41],'F',[65]]]})
@@ -13,6 +15,7 @@ test('lesson rules',()=>{
  check({events:[],sections:[]})
  check({...lesson(),pedal:[[.5,1],[1,2.5]]})
  check({...lesson(),countIn:[-.5,.5]})
+ check({...lesson(),pairs:[[0,1.5],[2,2.5]]})
  const broken=[
   [l=>l.events[1][0]=.5,/Event 1 at 0.5 s: times/],
   [l=>l.end=2,/Event 2 at 2 s: times/],
@@ -26,6 +29,10 @@ test('lesson rules',()=>{
   [l=>l.pedal=[[1,2],[1.5,3]],/pedal must/],
   [l=>l.countIn=[.5,.5],/countIn must/],
   [l=>l.countIn=[.5,1],/countIn must/],
+  [l=>l.pairs=[[0,1.5],[3,4]],/pairs must/],
+  [l=>l.pairs=[[0,1.5],[2,2]],/pairs must/],
+  [l=>l.pairs=[[0,1.5]],/pairs must/],
+  [l=>{l.pairs=[[0,1.5],[2,2.5]];l.sections.pop()},/pairs must/],
   [l=>l.sections[1][0]=3,/Section 1 starts at event 3/],
   [l=>l.sections[1][0]=0,/Section 1 starts at event 0/],
  ]
@@ -58,6 +65,17 @@ test('MIDI: every note starts, then ends',()=>{
  }
 })
 
+test('only private networks of this computer get an answer',()=>{
+ const net=(address,bits,family='IPv4')=>({address,family,cidr:address+'/'+bits})
+ const networks=privateNetworks({lo:[net('127.0.0.1',8),net('::1',128,'IPv6')],wifi:[net('192.168.0.5',24)],public:[net('8.8.4.4',24)]})
+ for(const [address,yes] of [['127.0.0.1',true],['192.168.0.77',true],['192.168.1.77',false],['8.8.4.5',false]])assert.equal(allowed(address,networks),yes,address)
+})
+
+test('parts of a file for seeking',()=>{
+ for(const [range,part] of [[undefined,[0,99]],['bytes=0-',[0,99]],['bytes=10-19',[10,19]],['bytes=90-500',[90,99]],['bytes=-5',[95,99]],['bytes=-500',[0,99]],['bytes=100-',null],['bytes=9-3',null],['bytes=-',null],['nonsense',null]])
+  assert.deepEqual(byteRange(range,100),part,range)
+})
+
 const python='piano-remover/.venv/Scripts/python.exe'
 test('guitar: the solo goes to the centre, the sides stay apart',{skip:!existsSync(python)},()=>{
  execFileSync(python,['-c',`
@@ -70,4 +88,17 @@ middle = centre(np.stack([left + solo, right + solo], 1))[:, 0]
 assert len(middle) == len(t)
 assert np.sqrt(((middle - solo)[8192:-8192] ** 2).mean()) < .1, 'the solo is not in the centre'
 `],{stdio:['ignore','ignore','pipe']})
+})
+
+test('transcriber: the vote and the octave check',{skip:!existsSync(python)},()=>{
+ execFileSync(python,['piano-transcriber/transcribe.py','--test'],{stdio:['ignore','ignore','pipe']})
+})
+
+test('the sound can end before the picture',{skip:!existsSync(python)},async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'piano-papl-')),file=join(dir,'short.mp4')
+ try{
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=d=4:s=64x64','-f','lavfi','-i','sine=d=2','-c:a','aac',file])
+  assert(Math.abs(await duration(file)-4)<.25)
+  assert(Math.abs(await duration(file,true)-2)<.25)
+ }finally{rmSync(dir,{recursive:true,force:true})}
 })

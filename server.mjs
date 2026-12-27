@@ -1,10 +1,9 @@
-import {watchLessons,validId,folders,types,mixes,mixFile,check,guitarSongs,recordings,tracks} from './prepare.mjs'
+import {watchLessons,validId,folders,types,mixes,mixFile,check,guitarSongs,recordings,tracks,privateNetworks,allowed,byteRange} from './prepare.mjs'
 import {createServer} from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {existsSync,readFileSync,readdirSync,writeFileSync,createReadStream,statSync} from 'node:fs'
 import {pipeline} from 'node:stream'
 import {extname} from 'node:path'
-import {BlockList} from 'node:net'
 import {constants} from 'node:buffer'
 import assert from 'node:assert/strict'
 
@@ -74,19 +73,14 @@ function catalog(){
   return [...items,...guitarSongs().map(key=>({key,title:key,guitar:true}))]
 }
 // Read on every request, because the computer can join another network while the server runs.
-const networks=()=>Object.values(networkInterfaces()).flat().filter(net=>net.family==='IPv4'&&net.cidr&&/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address))
-function allowed(address){
-  const list=new BlockList()
-  for(const net of networks())list.addSubnet(net.address,Number(net.cidr.split('/')[1]),'ipv4')
-  return list.check(address)
-}
+const networks=()=>privateNetworks(networkInterfaces())
 for(const net of networks())console.log('http://'+net.address+':8787/')
 createServer((req,res)=>{
   const fail=status=>res.writeHead(status).end()
-  if(!allowed(req.socket.remoteAddress)||!['GET','HEAD'].includes(req.method))return fail(403)
+  if(!allowed(req.socket.remoteAddress,networks())||!['GET','HEAD'].includes(req.method))return fail(403)
   res.setHeader('Cache-Control','no-store')
   const route=/^\/(lesson|recording|guitar)\/([^/]+)(?:\/([a-z-]+))?$/.exec(req.url)
-  if(!route && !['/','/recording'].includes(req.url))return fail(404)
+  if(!route && req.url!=='/')return fail(404)
   let current=id
   try{if(route)current=decodeURIComponent(route[2])}catch{return fail(400)}
   if(!validId(current)||route?.[1]==='lesson'&&route[3])return fail(404)
@@ -111,13 +105,12 @@ createServer((req,res)=>{
     return fail(404)
   }
   const range=req.headers.range
-  const match=/^bytes=(\d*)-(\d*)$/.exec(range)
-  const start=!range?0:match?.[1]?+match[1]:Math.max(0,size-Number(match?.[2]))
-  const end=match?.[1]&&match[2]?Math.min(size-1,+match[2]):size-1
-  if(!(start<=end)){
+  const part=byteRange(range,size)
+  if(!part){
     res.setHeader('Content-Range','bytes */'+size)
     return fail(416)
   }
+  const [start,end]=part
   if(range)res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`)
   res.writeHead(range?206:200,{'Accept-Ranges':'bytes','Content-Type':mime,'Content-Length':end-start+1})
   if(req.method==='HEAD')return res.end()
