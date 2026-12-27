@@ -156,7 +156,10 @@ h1{
  border-right:1px solid var(--line);
  transition:background .12s ease,color .12s ease;
 }
-#mix label:last-child{border-right:none}
+#mix .channel{display:inline-flex;border-right:1px solid var(--line-strong)}
+#mix .channel[hidden]{display:none}
+#mix .channel:last-child{border-right:none}
+#mix .channel label{border-right:none}
 #mix label:hover{color:var(--ink-2);background:var(--surface)}
 #mix label:has(input:focus-visible){outline:1.5px solid var(--ink);outline-offset:-2px}
 #mix input{
@@ -167,32 +170,34 @@ h1{
  margin:0;
  pointer-events:none;
 }
-#mix label::before{
- content:"";
- width:8px;
- height:8px;
- border-radius:2px;
- border:1.5px solid #4d4a44;
- background:transparent;
- transition:background .12s ease,border-color .12s ease;
+/* The M button is lit while the channel is muted, the S button while it is solo. */
+#mix label::after{
+ content:"M";
+ display:grid;
+ place-items:center;
+ width:1.25rem;
+ height:1.25rem;
+ border-radius:3px;
+ border:1px solid var(--line-strong);
+ color:var(--ink-2);
+ font:600 .68rem/1 var(--font-mono);
 }
-#mix label:has(input:checked){
- color:var(--ink);
- background:var(--surface-2);
+#mix label:has(input:checked){color:var(--ink)}
+#mix label:not(:has(input:checked))::after{background:var(--R);border-color:var(--R);color:var(--bg)}
+#mix label.solo{padding:0 .6rem 0 0;margin-left:-.4rem}
+#mix label.solo::after{content:"S"}
+#mix label.solo:not(:has(input:checked))::after{background:transparent;border-color:var(--line-strong);color:var(--ink-2)}
+#mix label.solo:has(input:checked)::after{background:var(--pedal);border-color:var(--pedal);color:var(--bg)}
+#mix #level{
+ position:static;
+ opacity:1;
+ width:4.5rem;
+ height:auto;
+ margin:0 .7rem 0 0;
+ accent-color:var(--ink-2);
+ cursor:pointer;
+ pointer-events:auto;
 }
-#mix label:has(input:checked)::before{
- background:var(--ink);
- border-color:var(--ink);
-}
-#mix label.synth-toggle{
- border-left:1px solid var(--line-strong);
- margin-left:-1px;
-}
-#mix label.synth-toggle:has(input:checked)::before{
- background:var(--R);
- border-color:var(--R);
-}
-#mix:has(label:not(.synth-toggle)[hidden]) label.synth-toggle{border-left:none;margin-left:0}
 
 /* Native dropdowns with a flat closed state */
 select{
@@ -1033,7 +1038,8 @@ kbd{
  header{padding:.8rem 0 .75rem;gap:.6rem}
  .header-controls{gap:.45rem}
  #mix{width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto}
- #mix label{flex:1 1 auto;justify-content:center;padding:0 .45rem;gap:.32rem;font-size:.74rem}
+ #mix .channel{flex:1 0 auto}
+ #mix label{padding:0 .45rem;gap:.32rem;font-size:.74rem}
  #part{flex:1 1 auto;min-width:0;max-width:none}
  #library{gap:.35rem;padding-bottom:.65rem;margin-bottom:.75rem}
  #library small{padding-right:.6rem;font-size:.6rem}
@@ -1057,10 +1063,23 @@ kbd{
  </div>
  <div class="header-controls">
   <div id="mix" role="group" aria-label="Audio mix" hidden>
-   <label title="Keep the piano. Turn off Vocals and Rest to hear piano alone."><input type="checkbox" value="piano" checked>Piano</label>
-   <label title="Keep the singing and spoken voice."><input type="checkbox" value="voice" checked>Vocals</label>
-   <label title="Keep the audience, ambience and other instruments."><input type="checkbox" value="rest" checked>Rest</label>
-   <label class="synth-toggle" title="Play the written notes of both hands with a piano sound. Turn off Piano, Vocals and Rest to hear them alone."><input type="checkbox" id="synth">Transcription</label>
+   <div class="channel">
+    <label title="Mute the piano of the recording."><input type="checkbox" value="piano" checked>Piano</label>
+    <label class="solo" title="Solo: hear only Piano. Several channels can be solo at once."><input type="checkbox" id="solo-piano" aria-label="Solo Piano"></label>
+   </div>
+   <div class="channel">
+    <label title="Mute the singing and spoken voice."><input type="checkbox" value="voice" checked>Vocals</label>
+    <label class="solo" title="Solo: hear only Vocals. Several channels can be solo at once."><input type="checkbox" id="solo-voice" aria-label="Solo Vocals"></label>
+   </div>
+   <div class="channel">
+    <label title="Mute the audience, ambience and other instruments."><input type="checkbox" value="rest" checked>Rest</label>
+    <label class="solo" title="Solo: hear only Rest. Several channels can be solo at once."><input type="checkbox" id="solo-rest" aria-label="Solo Rest"></label>
+   </div>
+   <div class="channel">
+    <label title="The written notes of both hands with a piano sound. Muted until you turn it on."><input type="checkbox" id="synth">Transcription</label>
+    <label class="solo" title="Solo: hear only Transcription. Several channels can be solo at once."><input type="checkbox" id="solo-synth" aria-label="Solo Transcription"></label>
+    <input type="range" id="level" min="0" max="1.5" step=".05" value="1" title="Transcription volume" aria-label="Transcription volume">
+   </div>
   </div>
   <select id="part" title="Jump to a section and loop it from the start." aria-label="Section"><option id="current" hidden></option></select>
   <a id="midi" class="btn" title="Download both hands as a two-track MIDI file.">
@@ -1159,7 +1178,7 @@ kbd{
  </summary>
  <div class="details-body">
   <p lang="uk" id="desc"></p>
-  <p class="guide-text">Press <kbd>Space</kbd> to play or pause. The row above the keyboard shows the chords. Use <kbd>←</kbd> and <kbd>→</kbd> to step through each attack. Bright keys are the notes of the current attack; pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop, or use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click A, then pause on the first step to leave out and click B. Bright loop markers mean the loop is on; dim markers keep the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. Check Piano, Vocals and Rest for the original recording; clear Piano to play along, or leave only Piano checked to hear the isolated part. Play through turns the piano off, counts you in with clicks and plays the whole song. Clear all three to mute. Check Transcription to hear the written notes on a sampled piano, over the recording or alone.</p>
+  <p class="guide-text">Press <kbd>Space</kbd> to play or pause. The row above the keyboard shows the chords. Use <kbd>←</kbd> and <kbd>→</kbd> to step through each attack. Bright keys are the notes of the current attack; pale keys are the other notes of the same chord. The Pedal lamp is lit while the sustain pedal is down. Full intro repeats both intro phrases. Loop chord repeats the chord with its fills. Click the selected mode again to return to your A–B loop. Drag A and B above the timeline to select a loop, or use the arrow keys on a handle for 0.01 s adjustments. For precise cuts, pause on the first step and click A, then pause on the first step to leave out and click B. Bright loop markers mean the loop is on; dim markers keep the selection without repeating it. The two intro loops let you compare the opening hits. Hand controls only change the highlights. The MIDI file has the written notes of both hands. M mutes a channel, S plays it alone. Mute Piano to play along, or solo it to hear the isolated part. Play through mutes the piano, counts you in with clicks and plays the whole song. Transcription plays the written notes on a sampled piano, over the recording or solo, and has its own volume.</p>
  </div>
 </details>
 <p id="error" role="alert"></p>
@@ -1236,25 +1255,31 @@ function saved(key,value){
  }catch{return null} // storage can be blocked, for example in a private window
 }
 const place='piano-papl:'+lesson.current,settings=place+':settings'
-const controls=Object.fromEntries([...document.querySelectorAll('input[type=checkbox],#rate')].map(el=>[el.id||el.value,el]))
+const controls=Object.fromEntries([...document.querySelectorAll('input[type=checkbox],#rate,#level')].map(el=>[el.id||el.value,el]))
 for(const [key,value] of Object.entries(saved(settings)??{})){
  const el=controls[key]
  if(el===$('rate')){if([...el.options].some(o=>o.value===value))el.value=value}
+ else if(el===$('level'))el.value=value
  else if(el)el.checked=value===true
 }
-document.addEventListener('change',()=>saved(settings,Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,el===$('rate')?el.value:el.checked]))))
+document.addEventListener('change',()=>saved(settings,Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,el.type==='checkbox'?el.checked:el.value]))))
 let switching=null,sourceKey=''
 const mixer=$('mix')
+// As in a DAW: while any channel is solo, only solo channels sound, even muted ones.
+const heard=key=>['piano','voice','rest','synth'].some(k=>controls['solo-'+k].checked)?controls['solo-'+key].checked:controls[key].checked
 mixer.hidden=!lesson.tracks&&!D.length
-$('synth').parentElement.hidden=!D.length
-if(!lesson.tracks)mixer.querySelectorAll('[value]').forEach(box=>box.parentElement.hidden=true)
+$('synth').closest('.channel').hidden=!D.length
+if(!lesson.tracks){
+ mixer.querySelectorAll('[type=checkbox][value]').forEach(box=>box.closest('.channel').hidden=true)
+ // Without separated tracks the recording always plays, so there is nothing to solo.
+ mixer.querySelectorAll('.solo').forEach(label=>{label.hidden=true;label.firstChild.checked=false})
+}
 else{
  mixer.onchange=()=>{
-  const checked=[...mixer.querySelectorAll('[value]:checked')].map(el=>el.value)
-  const key=['voice','piano','rest'].filter(k=>checked.includes(k)).join('-')
+  const on=['voice','piano','rest'].filter(heard),key=on.join('-')
   v.muted=!key
   if(!key)return
-  const next=checked.length===3?'':key
+  const next=on.length===3?'':key
   if(next===sourceKey)return
   switching??={time:v.currentTime,playing:!v.paused,rate:v.playbackRate}
   sourceKey=next
@@ -1273,7 +1298,8 @@ else{
 v.onerror=()=>{
  $('error').textContent='Could not load the recording. Check the file format and connection.'
  if(sourceKey){
-  $('mix').querySelectorAll('[value]').forEach(box=>box.checked=true)
+  for(const key of ['piano','voice','rest'])controls[key].checked=true
+  for(const key of ['piano','voice','rest','synth'])controls['solo-'+key].checked=false
   $('mix').onchange()
  }
 }
@@ -1443,13 +1469,14 @@ for(const side of ['start','end']){
 const pedal=lesson.pedal??[]
 const pedalAt=t=>pedal.find(([down,up])=>down<=t&&t<up)
 const synth=$('synth')
-let ctx,bus,piano,voices=[],cue=null
+let ctx,bus,volume,piano,voices=[],cue=null
 function wake(){
  if(!lesson.piano){$('error').textContent='The server is older than this page. Close its window, run start.cmd again and reload.';return}
  if(!ctx){
   ctx=new AudioContext()
   bus=new DynamicsCompressorNode(ctx,{threshold:-12,ratio:4})
-  bus.connect(ctx.destination)
+  volume=new GainNode(ctx,{gain:$('level').value})
+  bus.connect(volume).connect(ctx.destination)
   Promise.all(Object.entries(lesson.piano).map(async([m,url])=>{
    const buffer=await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()),x=buffer.getChannelData(0)
    // Skip the silence that MP3 adds before the hammer.
@@ -1482,7 +1509,7 @@ function hush(){
  cue=null
 }
 function schedule(){
- if(!synth.checked||!piano||v.paused||v.seeking)return
+ if(!heard('synth')||!piano||v.paused||v.seeking)return
  if(cue===null){cue=D.findIndex(d=>d[0]>=v.currentTime-.03);if(cue<0)cue=D.length}
  const now=ctx.currentTime,rate=v.playbackRate
  for(;cue<D.length;cue++){
@@ -1504,7 +1531,7 @@ let zero=null // audio clock time when the waiting recording starts, null when i
 through.hidden=!lesson.tracks||!countIn.length
 through.onclick=()=>{
  v.pause()
- for(const [key,on] of [['piano',false],['synth',false],['voice',true],['rest',true]])controls[key].checked=on
+ for(const [key,on] of [['piano',false],['synth',false],['voice',true],['rest',true]]){controls[key].checked=on;controls['solo-'+key].checked=false}
  hush()
  setLoop(false)
  const from=countIn[0]-1
@@ -1538,7 +1565,8 @@ function count(){
   tone.stop(when+.12)
  }
 }
-synth.onchange=()=>{if(synth.checked)wake();else hush()}
+mixer.addEventListener('change',()=>{if(heard('synth'))wake();else hush()})
+$('level').oninput=()=>volume?.gain.setTargetAtTime($('level').value,ctx.currentTime,.01)
 for(const event of ['pause','seeking','ratechange','emptied'])v.addEventListener(event,hush)
 const leadIn=i=>Math.max(0,D[i][0]-.12)
 function segment(i,end,scope='custom'){
@@ -1568,7 +1596,7 @@ function jump(i){
 }
 async function start(){
  zero=null
- if(synth.checked)wake()
+ if(heard('synth'))wake()
  if(loop&&(v.currentTime<lo||v.currentTime>=hi))v.currentTime=lo
  v.playbackRate=+$('rate').value
  try{await v.play()}catch(e){if(e.name!=='AbortError')$('error').textContent=e.message}
@@ -1610,11 +1638,11 @@ for(const [j,[i,end]] of (lesson.pairs??[]).entries()){
  btn.onclick=()=>{segment(i,end);start()}
 }
 document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button,input[type=checkbox]'))e.target.closest('button,input[type=checkbox]').blur()})
-// A dropdown used with the mouse gives the keyboard back to the player.
+// A dropdown or the volume used with the mouse gives the keyboard back to the player.
 let mouse=false
 addEventListener('pointerdown',()=>mouse=true,true)
 addEventListener('keydown',()=>mouse=false,true)
-document.addEventListener('change',e=>{if(mouse&&e.target.matches('select'))e.target.blur()})
+document.addEventListener('change',e=>{if(mouse&&e.target.matches('select,#level'))e.target.blur()})
 document.onkeydown=e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input:not(#seek),button,summary'))return
  if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){

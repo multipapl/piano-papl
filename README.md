@@ -77,7 +77,7 @@ The server answers only on private local networks and has no password, so use it
 
    Both models listen to the isolated piano, and Transkun also listens to the original. A note is kept when at least two of the three passes heard it. Doubtful octaves are compared by loudness. The result is `notes.json` with `notes` and `doubtful`, each a list of `[seconds, midi, velocity, passes]`, and `pedal`, a list of `[down, up]` times for the sustain pedal, also by a vote of two passes. It takes about 1.5 minutes per song on an RTX 3090.
 4. **Lesson.** Read [AGENTS.md](AGENTS.md) (in Ukrainian) and turn `notes.json` into `events` and `sections` in `lesson.json`: split the hands, name the chords, mark the sections, then check the whole song musically. Copy `pedal` as it is and `velocity` as the loudness of each note. Fill in `title`, `artist`, `version` and `description`.
-5. **Check.** Reload the page. If `lesson.json` breaks a rule, the lesson is marked `Broken` in the list with the reason. Turn on Transcription and turn off Piano, Vocals and Rest to hear only the written notes. The lesson stays a draft until the user has checked all of it at the piano.
+5. **Check.** Reload the page. If `lesson.json` breaks a rule, the lesson is marked `Broken` in the list with the reason. Press S on Transcription to hear only the written notes. The lesson stays a draft until the user has checked all of it at the piano.
 
 ## Lesson format
 
@@ -119,10 +119,11 @@ Note lengths are not stored. Reload the page after editing a lesson.
 ## Player
 
 - Bright keys are being played now. Pale keys are the other notes of the same chord.
-- Piano, Vocals and Rest choose what you hear from the recording. Transcription plays the written notes with a piano sound.
+- Piano, Vocals and Rest are the channels of the recording. Transcription plays the written notes with a piano sound and has its own volume.
+- M mutes a channel. S plays only the solo channels, even muted ones.
 - The Pedal lamp is lit while the sustain pedal is down. Transcription and the MIDI file use the same pedal.
 - Play through turns the piano off, starts the song from the beginning and counts you in with clicks. The clicks stop at the first note.
-- Each lesson remembers its own audio boxes, hands, speed, position and loop in the browser.
+- Each lesson remembers its own channels, volume, hands, speed, position and loop in the browser.
 - Space plays and pauses. The left and right arrow keys step through the attacks.
 - Drag A and B to set a loop. Loop chord repeats the current chord. Speed goes from 0.5× to 1×.
 - `MIDI ↓` downloads both hands as a MIDI file.
