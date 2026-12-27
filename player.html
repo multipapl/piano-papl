@@ -437,23 +437,17 @@ h2.long{font-size:min(5.5cqw,2.45rem)}
  flex:none;
  transition:background .12s ease,border-color .12s ease;
 }
+.hand-toggle:has(input:checked)::before{
+ background:var(--on) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.3' fill='none' stroke='%23111110' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
+ border-color:var(--on);
+}
+.hand.left .hand-toggle{--on:var(--L)}
 .hand.left .hand-toggle:has(input:checked){color:var(--L-text)}
-.hand.left .hand-toggle:has(input:checked)::before{
- background:var(--L) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.3' fill='none' stroke='%23111110' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
- border-color:var(--L);
-}
+.hand.right .hand-toggle{--on:var(--R)}
 .hand.right .hand-toggle:has(input:checked){color:var(--R-text)}
-.hand.right .hand-toggle:has(input:checked)::before{
- background:var(--R) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.3' fill='none' stroke='%23111110' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
- border-color:var(--R);
-}
 
-#mapBox{align-self:center}
+#mapBox{align-self:center;--on:var(--C)}
 #mapBox:has(input:checked){color:var(--C)}
-#mapBox:has(input:checked)::before{
- background:var(--C) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.3' fill='none' stroke='%23111110' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
- border-color:var(--C);
-}
 
 /* Monochrome Architectural Keycap Tags with Hand Color Tick */
 .note-list{
@@ -726,6 +720,9 @@ nav{
  background:var(--pedal);
  border-color:var(--pedal);
 }
+
+#loudness{display:flex;align-items:center;gap:.5rem;font:500 .8rem/1 var(--font-sans);color:var(--ink-2)}
+#volume{width:7rem;accent-color:var(--ink);cursor:pointer}
 
 /* Loop Controls */
 .loop-group{
@@ -1191,6 +1188,7 @@ kbd{
  </select>
  <label id="mapBox" class="hand-toggle" title="Show one plain position for each chord. Yellow keys are the notes added on top of it." hidden><input type="checkbox" id="map">Chord map</label>
  <span id="pedal" title="Lit while the sustain pedal is down in the recording." hidden>Pedal</span>
+ <label id="loudness" title="Volume of everything: the recording, Transcription and the clicks. The same for all lessons.">Volume <input type="range" id="volume" min="0" max="1" step=".01" value="1"></label>
  <div class="loop-group">
   <button id="loop" title="Turn repetition on or off without losing the selection." aria-pressed="true">
    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 0 1 9.6-3.7l1.4 1.4M13.5 2.5v3.2h-3.2M13.5 8a5.5 5.5 0 0 1-9.6 3.7l-1.4-1.4M2.5 13.5v-3.2h3.2"/></svg>
@@ -1303,6 +1301,9 @@ for(const [key,value] of Object.entries(saved(settings)??{})){
  else if(el)el.checked=value===true
 }
 document.addEventListener('change',()=>saved(settings,Object.fromEntries(Object.entries(controls).map(([key,el])=>[key,el.type==='checkbox'?el.checked:el.value]))))
+// One volume for all lessons. shortcut: iPhone and iPad ignore v.volume, so there it changes only Transcription and the clicks, route the recording through ctx if that matters.
+$('volume').value=saved('piano-papl:volume')??1
+v.volume=$('volume').value
 let switching=null,sourceKey=''
 const mixer=$('mix')
 // As in a DAW: while any channel is solo, only solo channels sound, even muted ones.
@@ -1390,7 +1391,7 @@ function section(j){
  groups=[]
  const end=S[j+1]?.[0]??D.length
  for(let i=first;i<end;i++){
-  const plain=mapped()?lesson.map.chords.findLast(c=>c[0]<=i):null,name=plain?plain[1]:D[i][2].replace(/↑$/,'')
+  const plain=mapped()?lesson.map.chords.findLast(c=>c[0]<=i):null,name=plain?plain[1]:D[i][2]
   if(plain?groups.at(-1)?.plain===plain:groups.at(-1)?.name===name)continue
   groups.push({start:i,name,plain})
   const btn=document.createElement('button'),time=document.createElement('time'),chordEl=document.createElement('span')
@@ -1445,7 +1446,7 @@ function show(i){
  const chordName=groups[k].name
  renderChord($('chord'),chordName)
  $('chord').classList.toggle('long',chordName.length>5)
- const nextName=groups[k+1]?.name??(end<D.length?plain?lesson.map.chords.findLast(c=>c[0]<=end)[1]:D[end][2].replace(/↑$/,''):'—')
+ const nextName=groups[k+1]?.name??(end<D.length?plain?lesson.map.chords.findLast(c=>c[0]<=end)[1]:D[end][2]:'—')
  renderChord($('next'),nextName)
  renderNotes($('lh'),left)
  renderNotes($('rh'),right)
@@ -1518,14 +1519,15 @@ for(const side of ['start','end']){
 const pedal=lesson.pedal??[]
 const pedalAt=t=>pedal.find(([down,up])=>down<=t&&t<up)
 const synth=$('synth')
-let ctx,bus,volume,piano,voices=[],cue=null
+let ctx,bus,volume,master,piano,voices=[],cue=null
 function wake(){
  if(!lesson.piano){$('error').textContent='The server is older than this page. Close its window, run start.cmd again and reload.';return}
  if(!ctx){
   ctx=new AudioContext()
   bus=new DynamicsCompressorNode(ctx,{threshold:-12,ratio:4})
   volume=new GainNode(ctx,{gain:$('level').value})
-  bus.connect(volume).connect(ctx.destination)
+  master=new GainNode(ctx,{gain:$('volume').value})
+  bus.connect(volume).connect(master).connect(ctx.destination)
   Promise.all(Object.entries(lesson.piano).map(async([m,url])=>{
    const buffer=await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()),x=buffer.getChannelData(0)
    // Skip the silence that MP3 adds before the hammer.
@@ -1617,13 +1619,18 @@ function count(){
   counting.add(c)
   const when=ctx.currentTime+Math.max(0,wait),env=new GainNode(ctx,{gain:.5}),tone=new OscillatorNode(ctx,{frequency:i?1000:1500})
   env.gain.setTargetAtTime(0,when,.015)
-  tone.connect(env).connect(ctx.destination)
+  tone.connect(env).connect(master)
   tone.start(when)
   tone.stop(when+.12)
  }
 }
 mixer.addEventListener('change',()=>{if(heard('synth'))wake();else hush()})
 $('level').oninput=()=>volume?.gain.setTargetAtTime($('level').value,ctx.currentTime,.01)
+$('volume').oninput=()=>{
+ v.volume=$('volume').value
+ master?.gain.setTargetAtTime($('volume').value,ctx.currentTime,.01)
+ saved('piano-papl:volume',$('volume').value)
+}
 for(const event of ['pause','seeking','ratechange','emptied'])v.addEventListener(event,hush)
 const leadIn=i=>Math.max(0,D[i][0]-.12)
 function segment(i,end,scope='custom'){
@@ -1705,7 +1712,7 @@ document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button,inpu
 let mouse=false
 addEventListener('pointerdown',()=>mouse=true,true)
 addEventListener('keydown',()=>mouse=false,true)
-document.addEventListener('change',e=>{if(mouse&&e.target.matches('select,#level'))e.target.blur()})
+document.addEventListener('change',e=>{if(mouse&&e.target.matches('select,#level,#volume'))e.target.blur()})
 document.onkeydown=e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('select,input:not(#seek),button,summary'))return
  if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){
@@ -1719,9 +1726,11 @@ v.onplay=v.onpause=()=>{
  button.setAttribute('aria-label',action)
  button.title=action+' (Space)'
 }
+function repeat(){if(!switching&&!v.paused&&loop&&v.currentTime>=hi)v.currentTime=lo}
+v.ontimeupdate=repeat // tick stops while the page is hidden, this does not
 function tick(){
  if(switching){requestAnimationFrame(tick);return}
- if(!v.paused&&loop&&v.currentTime>=hi)v.currentTime=lo
+ repeat()
  const t=v.currentTime
  if(t-.035>=lo+gap&&$('notice').textContent)$('notice').textContent=''
  $('clock').textContent=fmt(t)

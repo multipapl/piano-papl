@@ -132,9 +132,10 @@ Note lengths are not stored. Reload the page after editing a lesson.
 - Chord map shows one plain position for each chord and holds it until the chord changes. Yellow keys are the notes the player adds on top, bright while they sound. It changes only what is shown, not Transcription or the MIDI file.
 - Piano, Vocals and Rest are the channels of the recording. Transcription plays the written notes with a piano sound and has its own volume.
 - M mutes a channel. S plays only the solo channels, even muted ones.
+- Volume changes everything together: the recording, Transcription and the clicks. All lessons share it. On iPhone and iPad it does not change the recording, use the buttons of the device.
 - The Pedal lamp is lit while the sustain pedal is down. Transcription and the MIDI file use the same pedal.
 - Play through turns the piano off, starts the song from the beginning and counts you in with clicks. The clicks stop at the first note.
-- Each lesson remembers its own channels, volume, hands, speed, position and loop in the browser.
+- Each lesson remembers its own channels, Transcription volume, hands, speed, position and loop in the browser.
 - Space plays and pauses. The left and right arrow keys step through the attacks.
 - Drag A and B to set a loop. Loop chord repeats the current chord. Speed goes from 0.5× to 1×.
 - `MIDI ↓` downloads both hands as a MIDI file.

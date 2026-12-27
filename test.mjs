@@ -5,7 +5,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {check,privateNetworks,allowed,byteRange,duration} from './prepare.mjs'
+import {check,validId,privateNetworks,allowed,byteRange,duration} from './prepare.mjs'
 
 const lesson=()=>({end:3,sections:[[0,'Verse',''],[2,'Chorus','']],
  events:[[1,[36,48],'C',[60],[[70,66],[72]]],[1.02,0,'C',[60,64],[[],[80,81]]],[2,[41],'F',[65]]]})
@@ -72,7 +72,12 @@ test('MIDI: every note starts, then ends',()=>{
 test('only private networks of this computer get an answer',()=>{
  const net=(address,bits,family='IPv4')=>({address,family,cidr:address+'/'+bits})
  const networks=privateNetworks({lo:[net('127.0.0.1',8),net('::1',128,'IPv6')],wifi:[net('192.168.0.5',24)],public:[net('8.8.4.4',24)]})
- for(const [address,yes] of [['127.0.0.1',true],['192.168.0.77',true],['192.168.1.77',false],['8.8.4.5',false]])assert.equal(allowed(address,networks),yes,address)
+ for(const [address,yes] of [['127.0.0.1',true],['192.168.0.77',true],['192.168.1.77',false],['8.8.4.5',false],[undefined,false]])assert.equal(allowed(address,networks),yes,address)
+})
+
+test('a lesson name cannot lead out of its folder',()=>{
+ for(const id of ['my-song','ol-55','Гітара 1'])assert(validId(id),id)
+ for(const id of ['','..','.git','a/b','a\\b','../a','C:','a\0'])assert(!validId(id),id)
 })
 
 test('parts of a file for seeking',()=>{

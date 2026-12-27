@@ -86,19 +86,21 @@ def main():
         video = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'V', '-show_entries', 'stream=index', '-of', 'csv=p=0', str(src)],
                                check=True, capture_output=True, text=True).stdout.strip()
 
+        sounds = {dst: 2 * sum(stems[s][0] for s in keep) for dst, keep in jobs.items()}
+        # One divisor for all versions, so a voice or a piano is equally loud in each of them.
+        peak = max(1, *(abs(x).max() for x in sounds.values()))
+
         def write(job):
-            dst, keep = job
-            out = 2 * sum(stems[s][0] for s in keep)
-            out /= max(1, abs(out).max())
+            dst, out = job
             wav = tmp / f'{dst.name}.out.wav'
-            sf.write(wav, out, rate, subtype='FLOAT')
+            sf.write(wav, out / peak, rate, subtype='FLOAT')
             dst = dst.with_name(dst.name + (src.suffix if video else '.m4a'))
             ffmpeg('-i', src, '-i', wav, *(['-map', '0:V:0', '-c:v', 'copy'] if video else []),
                    '-map', '1:a', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', dst)
             return dst
 
         with ThreadPoolExecutor() as pool:
-            print(*pool.map(write, jobs.items()), sep='\n')
+            print(*pool.map(write, sounds.items()), sep='\n')
 
 if __name__ == '__main__':
     main()

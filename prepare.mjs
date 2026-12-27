@@ -25,6 +25,7 @@ export function mixFile(dir,mix){
 // Private IPv4 networks of this computer, from os.networkInterfaces().
 export const privateNetworks=interfaces=>Object.values(interfaces).flat().filter(net=>net.family==='IPv4'&&net.cidr&&/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(net.address))
 export function allowed(address,networks){
+ if(!address)return false // the other side has already hung up
  const list=new BlockList()
  for(const net of networks)list.addSubnet(net.address,Number(net.cidr.split('/')[1]),'ipv4')
  return list.check(address)
